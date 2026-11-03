@@ -308,6 +308,7 @@ model RelationshipType {
   name        String         // Unique identifier (PARENT, CHILD, etc.)
   label       String         // Display name
   color       String?        // Hex color for UI
+  lineType    RelationshipLineType?        // Identifier of the line type for UI
   inverseId   String?        // ID of the inverse relationship type
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
@@ -355,6 +356,12 @@ enum CardDavNameFormat {
   FIRST_LAST
   NICKNAME_PREFERRED
   SHORT
+}
+
+enum RelationshipLineType {
+  SOLID
+  DOTTED
+  DASHED
 }
 
 // ============================================

@@ -61,6 +61,7 @@ export function buildHubAndSpokeEdges(args: BuildEdgesArgs): SimulationEdge[] {
       target: tgtSim,
       type: isAggregated ? 'aggregated' : edge.type,
       color: isAggregated ? neutralEdgeColor : edge.color,
+      lineType: isAggregated ? 'SOLID' : edge.lineType,
       sourceLabel: edge.sourceLabel,
       targetLabel: edge.targetLabel,
     });
@@ -81,6 +82,7 @@ export function buildHubAndSpokeEdges(args: BuildEdgesArgs): SimulationEdge[] {
         target: memberId,
         type: 'membership',
         color: neutralEdgeColor,
+        lineType: 'SOLID',
       });
     }
   }

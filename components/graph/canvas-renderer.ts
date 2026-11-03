@@ -71,6 +71,7 @@ function drawEdge(rc: RenderContext, edge: SimulationEdge, highlighted: boolean)
   rc.ctx.lineTo(tgt.x, tgt.y ?? 0);
   rc.ctx.strokeStyle = edge.color || '#999';
   rc.ctx.globalAlpha = highlighted ? 0.8 : 0.15;
+  rc.ctx.setLineDash(edge.lineType === 'DASHED' ? [6, 4] : edge.lineType === 'DOTTED' ? [2, 2] : []);
   rc.ctx.lineWidth = 2;
   rc.ctx.stroke();
   rc.ctx.globalAlpha = 1;
@@ -134,6 +135,7 @@ function drawNode(rc: RenderContext, node: SimulationNode): void {
   if (rc.lod !== 'dots') {
     rc.ctx.lineWidth = 2;
     rc.ctx.strokeStyle = getNodeStroke(node, rc.isDark);
+    rc.ctx.setLineDash([]);
     rc.ctx.stroke();
   }
 

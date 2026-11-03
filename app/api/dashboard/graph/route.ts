@@ -8,6 +8,7 @@ import {
   relationshipToGraphEdge,
   inverseRelationshipToGraphEdge,
 } from '@/lib/graph-utils';
+import { RelationshipLineType } from '@prisma/client';
 
 type DashboardGraphPerson = {
   id: string;
@@ -19,9 +20,11 @@ type DashboardGraphPerson = {
   relationshipToUser: {
     label: string;
     color: string | null;
+    lineType: RelationshipLineType | null;
     inverse: {
       label: string;
       color: string | null;
+      lineType: RelationshipLineType | null;
     } | null;
   } | null;
   groups: Array<{
@@ -37,9 +40,11 @@ type DashboardGraphPerson = {
     relationshipType: {
       label: string;
       color: string | null;
+      lineType: RelationshipLineType | null;
       inverse: {
         label: string;
         color: string | null;
+        lineType: RelationshipLineType | null;
       } | null;
     } | null;
   }>;
@@ -129,6 +134,7 @@ export const GET = withAuth(async (request, session) => {
           select: {
             label: true,
             color: true,
+            lineType: true,
             inverse: {
               where: {
                 deletedAt: null,
@@ -136,6 +142,7 @@ export const GET = withAuth(async (request, session) => {
               select: {
                 label: true,
                 color: true,
+                lineType: true,
               },
             },
           },
@@ -173,6 +180,7 @@ export const GET = withAuth(async (request, session) => {
               select: {
                 label: true,
                 color: true,
+                lineType: true,
                 inverse: {
                   where: {
                     deletedAt: null,
@@ -180,6 +188,7 @@ export const GET = withAuth(async (request, session) => {
                   select: {
                     label: true,
                     color: true,
+                    lineType: true,
                   },
                 },
               },
