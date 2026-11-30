@@ -539,7 +539,13 @@
         "updated": "{count} contacten bijgewerkt",
         "allSkippedToast": "{skipped, plural, =1 {1 contact bestond al in Nametag en is overgeslagen} other {# contacten bestonden al in Nametag en zijn overgeslagen}}",
         "importSuccessWithUpdatesToast": "{imported, plural, =0 {} =1 {1 contact geimporteerd} other {# contacten geimporteerd}}{updated, plural, =0 {} =1 {, 1 contact bijgewerkt} other {, # contacten bijgewerkt}}{skipped, plural, =0 {} =1 {, 1 duplicaat overgeslagen} other {, # duplicaten overgeslagen}}",
-        "descriptionWithDuplicates": "{count} contacten gevonden, {duplicates} bestaan al in Nametag"
+        "descriptionWithDuplicates": "{count} contacten gevonden, {duplicates} bestaan al in Nametag",
+        "ignoreSelected": "{count} geselecteerde negeren",
+        "ignoreFailed": "Contacten negeren is mislukt",
+        "restoreFailed": "Contact herstellen is mislukt",
+        "showIgnored": "Genegeerde contacten tonen ({count})",
+        "hideIgnored": "Genegeerde contacten verbergen ({count})",
+        "restoreIgnored": "Herstellen"
       },
       "notifications": {
         "newContactsFound": "{count} nieuwe contacten gevonden",

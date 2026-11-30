@@ -78,6 +78,11 @@ export default async function ImportPage({
     a.displayName.localeCompare(b.displayName, undefined, { sensitivity: 'base' })
   );
 
+  // Ignored contacts stay in the table (so discovery skips them) but are
+  // listed separately, collapsed, so the user can change their mind.
+  const ignoredImports = pendingImports.filter((p) => p.ignoredAt !== null);
+  pendingImports = pendingImports.filter((p) => p.ignoredAt === null);
+
   // If file import with no pending imports, redirect back
   if (isFileImport && pendingImports.length === 0) {
     redirect('/settings/account');
@@ -127,7 +132,7 @@ export default async function ImportPage({
             {isFileImport ? t('titleFile') : t('title')}
           </h1>
 
-          {pendingImports.length === 0 ? (
+          {pendingImports.length === 0 && ignoredImports.length === 0 ? (
             <div className="text-center py-12">
               <div className="text-6xl mb-4">📥</div>
               <h2 className="text-xl font-semibold text-foreground mb-2">
@@ -140,7 +145,9 @@ export default async function ImportPage({
           ) : (
             <>
               <p className="text-muted mb-6">
-                {existingUids.length > 0
+                {pendingImports.length === 0
+                  ? t('noPending')
+                  : existingUids.length > 0
                   ? t('descriptionWithDuplicates', {
                       count: pendingImports.length,
                       duplicates: existingUids.length,
@@ -154,6 +161,7 @@ export default async function ImportPage({
                 relationshipTypes={relationshipTypes}
                 isFileImport={isFileImport}
                 existingUids={existingUids}
+                ignoredImports={ignoredImports}
               />
             </>
           )}

@@ -155,7 +155,7 @@ If discovery fails the endpoint returns HTTP 500 with the standard error body (`
 GET /api/carddav/pending-count
 ```
 
-Used for a notification badge.
+Used for a notification badge. Ignored contacts are not counted.
 
 ```bash
 curl https://your-instance.example.com/api/carddav/pending-count \
@@ -191,6 +191,30 @@ curl -X POST https://your-instance.example.com/api/carddav/import \
 
 ```json
 { "success": true, "imported": 2, "skipped": 0, "errors": 0, "errorMessages": [] }
+```
+
+### Ignore or restore pending imports
+
+```
+POST /api/carddav/import/ignore
+```
+
+Hides discovered contacts from the import list and the pending count. Ignored contacts stay ignored across syncs. Send `"ignored": false` to bring them back.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `importIds` | string[] | Required, at least 1. IDs of pending imports. |
+| `ignored` | boolean | Required. `true` to ignore, `false` to restore. |
+
+```bash
+curl -X POST https://your-instance.example.com/api/carddav/import/ignore \
+  -H "Authorization: Bearer ntag_xxx" \
+  -H "Content-Type: application/json" \
+  -d '{ "importIds": ["clxpend1"], "ignored": true }'
+```
+
+```json
+{ "updated": 1 }
 ```
 
 ### Bulk export contacts

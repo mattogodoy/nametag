@@ -918,6 +918,10 @@ model CardDavPendingImport {
   discoveredAt DateTime @default(now())
   notifiedAt   DateTime?
 
+  // Set when the user chooses to ignore this contact. Ignored rows are kept
+  // (so discovery does not re-add them) but hidden from counts and the list.
+  ignoredAt    DateTime?
+
   // Relations
   connection   CardDavConnection? @relation(fields: [connectionId], references: [id], onDelete: Cascade)
   uploadedBy   User?              @relation(fields: [uploadedByUserId], references: [id], onDelete: Cascade)

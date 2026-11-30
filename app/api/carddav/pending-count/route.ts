@@ -19,6 +19,7 @@ export const GET = withAuth(async (_request, session) => {
     const count = await prisma.cardDavPendingImport.count({
       where: {
         connectionId: connection.id,
+        ignoredAt: null,
         ...(alreadyMappedPersonUids.size > 0
           ? { uid: { notIn: [...alreadyMappedPersonUids] } }
           : {}),
