@@ -1753,7 +1753,15 @@
     "person": "Persoon",
     "relatedPerson": "Gerelateerde persoon",
     "type": "Type",
-    "noRelationships": "Geen relaties gevonden"
+    "noRelationships": "Geen relaties gevonden",
+    "pathFinder": {
+      "title": "Relatie zoeken met...",
+      "placeholder": "Zoek een persoon...",
+      "findButton": "Pad zoeken",
+      "pathLength": "Kortste pad: {count} stap(pen)",
+      "noPath": "Er is geen relatiepad naar {name} gevonden.",
+      "error": "Het zoeken naar een relatiepad is mislukt"
+    }
   },
   "importantDates": {
     "title": "Belangrijke datums",

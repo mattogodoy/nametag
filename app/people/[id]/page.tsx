@@ -5,6 +5,7 @@ import BackLink from '@/components/BackLink';
 import { prisma } from '@/lib/prisma';
 import UserRelationshipCard from '@/components/UserRelationshipCard';
 import RelationshipManager from '@/components/RelationshipManager';
+import RelationshipPathFinder from '@/components/RelationshipPathFinder';
 import UnifiedNetworkGraph from '@/components/UnifiedNetworkGraph';
 import Navigation from '@/components/Navigation';
 import PersonVCardRawView from '@/components/PersonVCardRawView';
@@ -856,6 +857,9 @@ export default async function PersonDetailsPage({
                   nameOrder={nameOrder}
                   nameDisplayFormat={nameDisplayFormat}
                 />
+
+                {/* Find relationship with... (issue #233) */}
+                <RelationshipPathFinder personId={person.id} people={allPeople} />
               </div>
 
             </div>

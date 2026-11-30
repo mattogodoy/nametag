@@ -1753,7 +1753,15 @@
     "person": "Человек",
     "relatedPerson": "Связанный человек",
     "type": "Тип",
-    "noRelationships": "Связи не найдены"
+    "noRelationships": "Связи не найдены",
+    "pathFinder": {
+      "title": "Найти связь с...",
+      "placeholder": "Найдите человека...",
+      "findButton": "Найти путь",
+      "pathLength": "Кратчайший путь: {count} шаг(а)",
+      "noPath": "Путь отношений к {name} не найден.",
+      "error": "Не удалось найти путь отношений"
+    }
   },
   "importantDates": {
     "title": "Важные даты",

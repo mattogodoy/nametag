@@ -1753,7 +1753,15 @@
     "person": "人",
     "relatedPerson": "関連する人",
     "type": "タイプ",
-    "noRelationships": "関係は見つかりませんでした"
+    "noRelationships": "関係は見つかりませんでした",
+    "pathFinder": {
+      "title": "関係を探す...",
+      "placeholder": "人を検索...",
+      "findButton": "経路を探す",
+      "pathLength": "最短経路: {count} ステップ",
+      "noPath": "{name} への関係の経路は見つかりませんでした。",
+      "error": "関係の経路を検索できませんでした"
+    }
   },
   "importantDates": {
     "title": "重要な日付",

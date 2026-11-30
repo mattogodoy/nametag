@@ -1753,7 +1753,15 @@
     "person": "Person",
     "relatedPerson": "Relatert person",
     "type": "Type",
-    "noRelationships": "Fant ingen relasjoner"
+    "noRelationships": "Fant ingen relasjoner",
+    "pathFinder": {
+      "title": "Finn relasjon til...",
+      "placeholder": "Søk etter en person...",
+      "findButton": "Finn vei",
+      "pathLength": "Korteste vei: {count} steg",
+      "noPath": "Ingen relasjonsvei til {name} ble funnet.",
+      "error": "Kunne ikke søke etter en relasjonsvei"
+    }
   },
   "importantDates": {
     "title": "Viktige datoer",

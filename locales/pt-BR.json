@@ -1753,7 +1753,15 @@
     "person": "Pessoa",
     "relatedPerson": "Pessoa Relacionada",
     "type": "Tipo",
-    "noRelationships": "Nenhum relacionamento encontrado"
+    "noRelationships": "Nenhum relacionamento encontrado",
+    "pathFinder": {
+      "title": "Encontrar relacionamento com...",
+      "placeholder": "Pesquise uma pessoa...",
+      "findButton": "Encontrar caminho",
+      "pathLength": "Caminho mais curto: {count} etapa(s)",
+      "noPath": "Nenhum caminho de relacionamento para {name} foi encontrado.",
+      "error": "Falha ao buscar um caminho de relacionamento"
+    }
   },
   "importantDates": {
     "title": "Datas Importantes",

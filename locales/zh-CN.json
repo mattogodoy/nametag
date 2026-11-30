@@ -1753,7 +1753,15 @@
     "person": "联系人",
     "relatedPerson": "相关联系人",
     "type": "类型",
-    "noRelationships": "未找到关系"
+    "noRelationships": "未找到关系",
+    "pathFinder": {
+      "title": "查找与...的关系",
+      "placeholder": "搜索一个人...",
+      "findButton": "查找路径",
+      "pathLength": "最短路径:{count} 步",
+      "noPath": "未找到通往 {name} 的关系路径。",
+      "error": "查找关系路径失败"
+    }
   },
   "importantDates": {
     "title": "重要日期",
