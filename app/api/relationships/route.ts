@@ -2,35 +2,82 @@ import { prisma } from '@/lib/prisma';
 import { createRelationshipSchema, validateRequest } from '@/lib/validations';
 import { apiResponse, handleApiError, parseRequestBody, withAuth } from '@/lib/api-utils';
 import { apiError } from '@/lib/api-errors';
+import { resolveSelfPersonId, personNameSelect } from '@/lib/services/self-person';
+import { synthesizeUserRelationships } from '@/lib/unified-relationships';
 
 // GET /api/relationships - List all relationships for the current user
+//
+// Unified list (issue #71): stored person-to-person rows plus the
+// relationships synthesised from Person.relationshipToUserId, flagged
+// with isUserRelationship / virtual / source, so one query returns
+// every relationship of a given type. Synthesised entries are read-only
+// views of the person field; manage them through the person endpoints.
 export const GET = withAuth(async (_request, session) => {
   try {
-    const relationships = await prisma.relationship.findMany({
-      where: {
-        person: { userId: session.user.id, deletedAt: null },
-        relatedPerson: { deletedAt: null },
-        OR: [
-          { relationshipTypeId: null },
-          { relationshipType: { deletedAt: null } },
-        ],
-      },
-      include: {
-        person: {
-          select: { id: true, name: true, surname: true, nickname: true, displayNameOverride: true },
+    const [relationships, selfPersonId, peopleWithUserRelationship] = await Promise.all([
+      prisma.relationship.findMany({
+        where: {
+          person: { userId: session.user.id, deletedAt: null },
+          relatedPerson: { deletedAt: null },
+          OR: [
+            { relationshipTypeId: null },
+            { relationshipType: { deletedAt: null } },
+          ],
         },
-        relatedPerson: {
-          select: { id: true, name: true, surname: true, nickname: true, displayNameOverride: true },
+        include: {
+          person: {
+            select: { id: true, name: true, surname: true, nickname: true, displayNameOverride: true },
+          },
+          relatedPerson: {
+            select: { id: true, name: true, surname: true, nickname: true, displayNameOverride: true },
+          },
+          relationshipType: {
+            where: { deletedAt: null },
+            select: { id: true, name: true, label: true, color: true },
+          },
         },
-        relationshipType: {
-          where: { deletedAt: null },
-          select: { id: true, name: true, label: true, color: true },
+        orderBy: { createdAt: 'desc' },
+      }),
+      resolveSelfPersonId(session.user.id),
+      prisma.person.findMany({
+        where: {
+          userId: session.user.id,
+          deletedAt: null,
+          relationshipToUserId: { not: null },
+          relationshipToUser: { deletedAt: null },
         },
-      },
-      orderBy: { createdAt: 'desc' },
+        select: {
+          ...personNameSelect,
+          createdAt: true,
+          updatedAt: true,
+          relationshipToUserId: true,
+          relationshipToUser: {
+            select: { id: true, name: true, label: true, color: true },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+    ]);
+
+    const selfPerson = selfPersonId
+      ? (peopleWithUserRelationship.find((person) => person.id === selfPersonId) ??
+        (await prisma.person.findFirst({
+          where: { id: selfPersonId, userId: session.user.id, deletedAt: null },
+          select: personNameSelect,
+        })))
+      : null;
+
+    const synthesized = synthesizeUserRelationships(peopleWithUserRelationship, {
+      userId: session.user.id,
+      selfPersonId,
+      selfPerson,
     });
 
-    return apiResponse.ok({ relationships });
+    const unified = [...relationships, ...synthesized].sort(
+      (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
+    );
+
+    return apiResponse.ok({ relationships: unified });
   } catch (error) {
     return handleApiError(error, 'relationships-list');
   }

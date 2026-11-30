@@ -97,6 +97,22 @@
         "warning": "Na nowy adres zostanie wysłana wiadomość weryfikacyjna. Zostaniesz wylogowany i nie zalogujesz się, dopóki nie potwierdzisz nowego adresu.",
         "cancel": "Anuluj",
         "confirm": "Potwierdź i wyloguj"
+      },
+      "selfPerson": {
+        "title": "Twoja wizytówka",
+        "description": "Połącz kontakt, który Cię reprezentuje. Relacje, które Cię dotyczą, będą wtedy wyświetlane z tego kontaktu, a będzie można go udostępniać i synchronizować jak każdy inny kontakt.",
+        "currentlyLinked": "Obecnie połączony:",
+        "notLinked": "Żaden kontakt nie jest jeszcze połączony jako Ty.",
+        "pickerLabel": "Kontakt, którym jesteś Ty",
+        "pickerPlaceholder": "Wyszukaj swój kontakt...",
+        "linkButton": "Połącz kontakt",
+        "unlinkButton": "Odłącz",
+        "createButton": "Utwórz kontakt dla mnie",
+        "createNameLabel": "Imię",
+        "createSurnameLabel": "Nazwisko",
+        "createSubmit": "Utwórz i połącz",
+        "successUpdate": "Połączenie kontaktu zostało zaktualizowane",
+        "errorUpdate": "Nie udało się zaktualizować połączenia kontaktu"
       }
     },
     "appearance": {

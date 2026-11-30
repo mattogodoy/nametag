@@ -10,7 +10,7 @@ export function relationshipsPaths(): Record<string, Record<string, unknown>> {
       get: {
         tags: ['Relationships'],
         summary: 'List all relationships',
-        description: 'Returns all relationships between people in the authenticated user\'s network, including person and type details.',
+        description: 'Returns all relationships in the authenticated user\'s network: stored person-to-person rows plus entries synthesised from each person\'s relationshipToUserId (flagged isUserRelationship / virtual / source), so a single query returns every relationship of a given type. Synthesised entries are read-only here; manage them through the person endpoints.',
         security: sessionOrToken(),
         responses: {
           '200': jsonResponse('List of relationships', {

@@ -97,6 +97,22 @@
         "warning": "Un'email di verifica verrà inviata al nuovo indirizzo. Verrai disconnesso e non potrai accedere finché non verificherai la nuova email.",
         "cancel": "Annulla",
         "confirm": "Conferma e disconnetti"
+      },
+      "selfPerson": {
+        "title": "La tua scheda contatto",
+        "description": "Collega il contatto che ti rappresenta. Le relazioni che ti riguardano verranno mostrate da questo contatto, che potra essere condiviso e sincronizzato come qualsiasi altro contatto.",
+        "currentlyLinked": "Attualmente collegato:",
+        "notLinked": "Nessun contatto e ancora collegato come te.",
+        "pickerLabel": "Contatto che sei tu",
+        "pickerPlaceholder": "Cerca il tuo contatto...",
+        "linkButton": "Collega contatto",
+        "unlinkButton": "Scollega",
+        "createButton": "Crea un contatto per me",
+        "createNameLabel": "Nome",
+        "createSurnameLabel": "Cognome",
+        "createSubmit": "Crea e collega",
+        "successUpdate": "Il tuo collegamento di contatto e stato aggiornato",
+        "errorUpdate": "Impossibile aggiornare il tuo collegamento di contatto"
       }
     },
     "appearance": {

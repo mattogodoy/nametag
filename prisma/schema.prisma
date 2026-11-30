@@ -42,6 +42,15 @@ model User {
 
   photo              String?
 
+  // The Person record that represents this user ("me"), if linked.
+  // Additive link for issue #71: relationships to the user keep being
+  // stored on Person.relationshipToUserId (deprecated, kept for API
+  // compatibility) and are unified with person-to-person relationships
+  // at read time. SetNull so deleting/trashing the self person unlinks
+  // instead of blocking or cascading the account.
+  selfPersonId       String?
+  selfPerson         Person?   @relation("UserSelfPerson", fields: [selfPersonId], references: [id], onDelete: SetNull)
+
   // OAuth fields
   provider           String?   // e.g., "google", "credentials"
   providerAccountId  String?   // OAuth provider's user ID
@@ -68,6 +77,7 @@ model User {
 
   journalEntries        JournalEntry[]
 
+  @@index([selfPersonId])
   @@unique([provider, providerAccountId])
   syncSeq            BigInt @default(0)
   syncTombstoneFloor BigInt @default(0)
@@ -116,6 +126,7 @@ model Person {
   // Relations
   user               User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   relationshipToUser RelationshipType?      @relation("UserRelationship", fields: [relationshipToUserId], references: [id])
+  linkedAsSelfBy     User[]                 @relation("UserSelfPerson")
   groups             PersonGroup[]
   relationshipsFrom  Relationship[]         @relation("PersonRelationships")
   relationshipsTo    Relationship[]         @relation("RelatedPersonRelationships")

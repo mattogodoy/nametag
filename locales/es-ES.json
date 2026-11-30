@@ -97,6 +97,22 @@
         "warning": "Se enviará un correo de verificación a tu nueva dirección. Se cerrará tu sesión y no podrás iniciar sesión hasta que verifiques tu nuevo correo.",
         "cancel": "Cancelar",
         "confirm": "Confirmar y cerrar sesión"
+      },
+      "selfPerson": {
+        "title": "Tu tarjeta de contacto",
+        "description": "Vincula el contacto que te representa. Las relaciones que te involucran se mostraran desde este contacto, y podra compartirse y sincronizarse como cualquier otro contacto.",
+        "currentlyLinked": "Vinculado actualmente:",
+        "notLinked": "Aun no hay ningun contacto vinculado como tu.",
+        "pickerLabel": "Contacto que eres tu",
+        "pickerPlaceholder": "Busca tu contacto...",
+        "linkButton": "Vincular contacto",
+        "unlinkButton": "Desvincular",
+        "createButton": "Crear un contacto para mi",
+        "createNameLabel": "Nombre",
+        "createSurnameLabel": "Apellido",
+        "createSubmit": "Crear y vincular",
+        "successUpdate": "Tu vinculo de contacto se actualizo",
+        "errorUpdate": "No se pudo actualizar tu vinculo de contacto"
       }
     },
     "appearance": {

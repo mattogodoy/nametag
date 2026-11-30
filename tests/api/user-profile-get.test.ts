@@ -12,6 +12,10 @@ vi.mock('../../lib/prisma', () => ({
   },
 }));
 
+vi.mock('../../lib/services/self-person', () => ({
+  resolveSelfPersonId: vi.fn(() => Promise.resolve(null)),
+}));
+
 vi.mock('../../lib/auth', () => ({
   auth: vi.fn(() =>
     Promise.resolve({

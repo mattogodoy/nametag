@@ -1,13 +1,12 @@
 import { prisma } from '@/lib/prisma';
 import { apiResponse, handleApiError, withAuth } from '@/lib/api-utils';
-import type { GraphNode, GraphEdge } from '@/lib/graph-utils';
+import type { GraphNode } from '@/lib/graph-utils';
 import {
   userToGraphNode,
   personToGraphNode,
-  relationshipsWithUserToGraphEdges,
-  relationshipToGraphEdge,
-  inverseRelationshipToGraphEdge,
+  buildUnifiedGraphEdges,
 } from '@/lib/graph-utils';
+import { resolveSelfPersonId, userNodeId } from '@/lib/services/self-person';
 
 type DashboardGraphPerson = {
   id: string;
@@ -195,7 +194,6 @@ export const GET = withAuth(async (request, session) => {
 
     // Build graph data
     const nodes: GraphNode[] = [];
-    const edges: GraphEdge[] = [];
     const nodeIds = new Set<string>();
 
     // Fetch user photo and name order preference for the center node
@@ -206,54 +204,47 @@ export const GET = withAuth(async (request, session) => {
     const nameOrder = user?.nameOrder;
     const nameDisplayFormat = user?.nameDisplayFormat;
 
-    // Add user as the center node
-    const userId = `user-${session.user.id}`;
-    nodes.push(userToGraphNode(userId, true, user?.photo));
-    nodeIds.add(userId);
+    // Issue #71: when the user has a linked self person, that person IS
+    // the center node and user relationships attach to it directly. With
+    // no link, keep the historical synthetic "You" node as fallback.
+    const selfPersonId = await resolveSelfPersonId(session.user.id);
+    const userId = userNodeId(session.user.id, selfPersonId);
 
-    // Add all people as nodes
+    if (!selfPersonId) {
+      nodes.push(userToGraphNode(userId, true, user?.photo));
+      nodeIds.add(userId);
+    }
+
+    // Add all people as nodes (the self person, when linked, is the center)
     people.forEach((person) => {
-      nodes.push(personToGraphNode(person, false, nameOrder, nameDisplayFormat));
+      nodes.push(personToGraphNode(person, person.id === selfPersonId, nameOrder, nameDisplayFormat));
       nodeIds.add(person.id);
-
-      // Connect each person to the user with their specific relationship (if they have a direct one)
-      edges.push(...relationshipsWithUserToGraphEdges(person, userId));
     });
 
-    // Add all relationships between people as edges (deduplicated)
-    const dedupedEdges = new Map<string, GraphEdge>();
-
-    people.forEach((person) => {
-      // only add edges when both people are present in the graph
-      person.relationshipsFrom
-        .filter((r) => nodeIds.has(r.relatedPersonId))
-        .map(relationshipToGraphEdge)
-        .filter((e) => e !== undefined)
-        .forEach((e) => {
-          dedupedEdges.set(`${e.source}-${e.target}`, e);
-        });
-
-      // include the inverse relationships too
-      person.relationshipsFrom
-        .filter((r) => nodeIds.has(r.relatedPersonId))
-        .map(inverseRelationshipToGraphEdge)
-        .filter((e) => e !== undefined)
-        .forEach((e) => {
-          dedupedEdges.set(`${e.source}-${e.target}`, e);
-        });
+    // One unified edge list: person-to-person rows plus the synthesised
+    // user relationships, deduplicated by the builder.
+    const edges = buildUnifiedGraphEdges({
+      relationships: people.flatMap((person) =>
+        person.relationshipsFrom.filter((r) => nodeIds.has(r.relatedPersonId)),
+      ),
+      peopleWithUserRelationship: people,
+      userNodeId: userId,
     });
-
-    edges.push(...dedupedEdges.values());
 
     // Enrich edges with source and target labels for tooltip display
     const nodeLabels = new Map<string, string>();
     nodes.forEach((n) => nodeLabels.set(n.id, n.label));
 
-    const enrichedEdges = edges.map((e) => ({
-      ...e,
-      sourceLabel: nodeLabels.get(e.source) || '',
-      targetLabel: nodeLabels.get(e.target) || '',
-    }));
+    // Strip the unified-builder flags so the graph response keeps its
+    // historical shape exactly.
+    const enrichedEdges = edges.map((e) => {
+      const { isUserRelationship: _isUserRelationship, virtual: _virtual, ...edge } = e;
+      return {
+        ...edge,
+        sourceLabel: nodeLabels.get(e.source) || '',
+        targetLabel: nodeLabels.get(e.target) || '',
+      };
+    });
 
     return apiResponse.ok({ nodes, edges: enrichedEdges });
   } catch (error) {

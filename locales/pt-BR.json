@@ -97,6 +97,22 @@
         "warning": "Um e-mail de verificação será enviado para o novo endereço. Você será desconectado e não poderá entrar até verificar seu novo e-mail.",
         "cancel": "Cancelar",
         "confirm": "Confirmar e sair"
+      },
+      "selfPerson": {
+        "title": "Seu cartão de contato",
+        "description": "Vincule o contato que representa você. Os relacionamentos que envolvem você serão exibidos a partir desse contato, e ele poderá ser compartilhado e sincronizado como qualquer outro contato.",
+        "currentlyLinked": "Atualmente vinculado:",
+        "notLinked": "Nenhum contato está vinculado como você ainda.",
+        "pickerLabel": "Contato que é você",
+        "pickerPlaceholder": "Pesquise seu contato...",
+        "linkButton": "Vincular contato",
+        "unlinkButton": "Desvincular",
+        "createButton": "Criar um contato para mim",
+        "createNameLabel": "Nome",
+        "createSurnameLabel": "Sobrenome",
+        "createSubmit": "Criar e vincular",
+        "successUpdate": "Seu vínculo de contato foi atualizado",
+        "errorUpdate": "Falha ao atualizar seu vínculo de contato"
       }
     },
     "appearance": {

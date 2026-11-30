@@ -1,5 +1,6 @@
 import { apiError } from '@/lib/api-errors';
 import { prisma } from '@/lib/prisma';
+import { resolveSelfPersonId } from '@/lib/services/self-person';
 import { sendEmail, emailTemplates } from '@/lib/email';
 import { updateProfileSchema, validateRequest } from '@/lib/validations';
 import { apiResponse, handleApiError, parseRequestBody, withAuth, normalizeEmail } from '@/lib/api-utils';
@@ -28,6 +29,7 @@ const PUBLIC_PROFILE_FIELDS = {
   nameOrder: true,
   nameDisplayFormat: true,
   emailVerified: true,
+  selfPersonId: true,
   createdAt: true,
   updatedAt: true,
 } as const;
@@ -35,6 +37,10 @@ const PUBLIC_PROFILE_FIELDS = {
 // GET /api/user/profile - Get the current user's profile
 export const GET = withAuth(async (_request, session) => {
   try {
+    // Lazy backfill for issue #71: link the unambiguous SELF person, if
+    // any, so the returned selfPersonId reflects the resolved link.
+    await resolveSelfPersonId(session.user.id);
+
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
       select: PUBLIC_PROFILE_FIELDS,

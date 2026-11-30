@@ -97,6 +97,22 @@
         "warning": "Er wordt een verificatie-e-mail verzonden naar uw nieuwe adres. U wordt uitgelogd en kunt niet inloggen totdat u uw nieuwe e-mail bevestigt.",
         "cancel": "Annuleren",
         "confirm": "Bevestigen & Uitloggen"
+      },
+      "selfPerson": {
+        "title": "Uw contactkaart",
+        "description": "Koppel het contact dat u vertegenwoordigt. Relaties waarbij u betrokken bent, worden dan vanuit dit contact weergegeven en het kan worden gedeeld en gesynchroniseerd zoals elk ander contact.",
+        "currentlyLinked": "Momenteel gekoppeld:",
+        "notLinked": "Er is nog geen contact aan u gekoppeld.",
+        "pickerLabel": "Contact dat u bent",
+        "pickerPlaceholder": "Zoek uw contact...",
+        "linkButton": "Contact koppelen",
+        "unlinkButton": "Ontkoppelen",
+        "createButton": "Maak een contact voor mij",
+        "createNameLabel": "Voornaam",
+        "createSurnameLabel": "Achternaam",
+        "createSubmit": "Maken en koppelen",
+        "successUpdate": "Uw contactkoppeling is bijgewerkt",
+        "errorUpdate": "Uw contactkoppeling bijwerken is mislukt"
       }
     },
     "appearance": {

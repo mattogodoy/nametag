@@ -97,6 +97,22 @@
         "warning": "A verification email will be sent to your new address. You will be logged out and won't be able to log in until you verify your new email.",
         "cancel": "Cancel",
         "confirm": "Confirm & Log Out"
+      },
+      "selfPerson": {
+        "title": "Your contact card",
+        "description": "Link the contact that represents you. Relationships involving you are then shown from this contact, and it can be shared and synced like any other contact.",
+        "currentlyLinked": "Currently linked:",
+        "notLinked": "No contact is linked as you yet.",
+        "pickerLabel": "Contact that is you",
+        "pickerPlaceholder": "Search for your contact...",
+        "linkButton": "Link contact",
+        "unlinkButton": "Unlink",
+        "createButton": "Create a contact for me",
+        "createNameLabel": "First name",
+        "createSurnameLabel": "Last name",
+        "createSubmit": "Create and link",
+        "successUpdate": "Your contact link was updated",
+        "errorUpdate": "Failed to update your contact link"
       }
     },
     "appearance": {

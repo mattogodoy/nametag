@@ -97,6 +97,22 @@
         "warning": "验证邮件将发送到您的新地址。您将被登出，在验证新邮箱之前无法登入。",
         "cancel": "取消",
         "confirm": "确认并登出"
+      },
+      "selfPerson": {
+        "title": "您的联系人名片",
+        "description": "关联代表您的联系人。涉及您的关系将从该联系人显示,并且可以像任何其他联系人一样共享和同步。",
+        "currentlyLinked": "当前已关联:",
+        "notLinked": "尚未有关联为您本人的联系人。",
+        "pickerLabel": "代表您的联系人",
+        "pickerPlaceholder": "搜索您的联系人...",
+        "linkButton": "关联联系人",
+        "unlinkButton": "取消关联",
+        "createButton": "为我创建联系人",
+        "createNameLabel": "名字",
+        "createSurnameLabel": "姓氏",
+        "createSubmit": "创建并关联",
+        "successUpdate": "您的联系人关联已更新",
+        "errorUpdate": "更新您的联系人关联失败"
       }
     },
     "appearance": {

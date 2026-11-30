@@ -1,14 +1,13 @@
 import { prisma } from '@/lib/prisma';
 import { findPersonForGraph } from '@/lib/prisma-queries';
 import { apiResponse, handleApiError, withAuth } from '@/lib/api-utils';
-import type { GraphNode, GraphEdge } from '@/lib/graph-utils';
+import type { GraphNode } from '@/lib/graph-utils';
 import {
   userToGraphNode,
   personToGraphNode,
-  relationshipsWithUserToGraphEdges,
-  relationshipToGraphEdge,
-  inverseRelationshipToGraphEdge,
+  buildUnifiedGraphEdges,
 } from '@/lib/graph-utils';
+import { resolveSelfPersonId, userNodeId } from '@/lib/services/self-person';
 
 export const GET = withAuth(async (_request, session, context) => {
   try {
@@ -23,7 +22,6 @@ export const GET = withAuth(async (_request, session, context) => {
 
     // Build graph data
     const nodes: GraphNode[] = [];
-    const edges: GraphEdge[] = [];
     const nodeIds = new Set<string>();
 
     // Fetch user photo and name order preference
@@ -38,81 +36,84 @@ export const GET = withAuth(async (_request, session, context) => {
     nodes.push(personToGraphNode(person, true, nameOrder, nameDisplayFormat));
     nodeIds.add(person.id);
 
-    // Add user as a node
-    const userId = `user-${session.user.id}`;
-    nodes.push(userToGraphNode(userId, false, user?.photo));
-    nodeIds.add(userId);
+    // Issue #71: the node representing the user is the linked self
+    // person when there is one, otherwise the synthetic "You" node.
+    const selfPersonId = await resolveSelfPersonId(session.user.id);
+    const userId = userNodeId(session.user.id, selfPersonId);
 
-    // if person has direct relationship to user, add them
-    edges.push(...relationshipsWithUserToGraphEdges(person, userId));
+    if (!nodeIds.has(userId)) {
+      if (selfPersonId) {
+        const selfPerson = await prisma.person.findFirst({
+          where: { id: selfPersonId, userId: session.user.id, deletedAt: null },
+          select: {
+            id: true,
+            name: true,
+            surname: true,
+            nickname: true,
+            displayNameOverride: true,
+            photo: true,
+            groups: {
+              where: { group: { deletedAt: null } },
+              select: {
+                group: { select: { id: true, name: true, color: true } },
+              },
+            },
+          },
+        });
+        if (selfPerson) {
+          nodes.push(personToGraphNode(selfPerson, false, nameOrder, nameDisplayFormat));
+        } else {
+          nodes.push(userToGraphNode(userId, false, user?.photo));
+        }
+      } else {
+        nodes.push(userToGraphNode(userId, false, user?.photo));
+      }
+      nodeIds.add(userId);
+    }
 
     // Add related people as nodes
     person.relationshipsFrom.forEach((rel) => {
-      nodes.push(personToGraphNode(rel.relatedPerson, false, nameOrder, nameDisplayFormat));
-      nodeIds.add(rel.relatedPersonId);
-
-      // If the related person has direct relationship to the user, add them
-      edges.push(
-        ...relationshipsWithUserToGraphEdges(rel.relatedPerson, userId),
-      );
-    });
-
-    // Build edges with deduplication
-    const dedupedEdges = new Map<string, GraphEdge>();
-
-    // Add edges from center person to related people
-    person.relationshipsFrom
-      .map(relationshipToGraphEdge)
-      .filter((e) => e !== undefined)
-      .forEach((e) => {
-          dedupedEdges.set(`${e.source}-${e.target}`, e);
-      });
-
-    // include the inverse relationships too
-    person.relationshipsFrom
-      .map(inverseRelationshipToGraphEdge)
-      .filter((e) => e !== undefined)
-      .forEach((e) => {
-          dedupedEdges.set(`${e.source}-${e.target}`, e);
-      });
-
-    // Add edges between related people (relationships within the network)
-    person.relationshipsFrom.forEach((rel) => {
-      if (!rel.relatedPerson.relationshipsFrom) {
-        return;
+      if (!nodeIds.has(rel.relatedPersonId)) {
+        nodes.push(personToGraphNode(rel.relatedPerson, false, nameOrder, nameDisplayFormat));
+        nodeIds.add(rel.relatedPersonId);
       }
-
-      // Find relationships from this related person to other related people
-      // and add edge only if this other related person's already in the graph
-      rel.relatedPerson.relationshipsFrom
-        .filter((r) => nodeIds.has(r.relatedPersonId))
-        .map(relationshipToGraphEdge)
-        .filter((e) => e !== undefined)
-        .forEach((e) => {
-          dedupedEdges.set(`${e.source}-${e.target}`, e);
-        });
-
-      // include the inverse relationships too
-      rel.relatedPerson.relationshipsFrom
-        .filter((r) => nodeIds.has(r.relatedPersonId))
-        .map(inverseRelationshipToGraphEdge)
-        .filter((e) => e !== undefined)
-        .forEach((e) => {
-          dedupedEdges.set(`${e.source}-${e.target}`, e);
-        });
     });
 
-    edges.push(...dedupedEdges.values());
+    // One unified edge list over everything in scope: the center
+    // person's relationships, the relationships between related people,
+    // and the synthesised user relationships of everyone in the graph.
+    const relationshipsInScope = [
+      ...person.relationshipsFrom,
+      ...person.relationshipsFrom.flatMap((rel) =>
+        (rel.relatedPerson.relationshipsFrom ?? []).filter((r) =>
+          nodeIds.has(r.relatedPersonId),
+        ),
+      ),
+    ];
+
+    const edges = buildUnifiedGraphEdges({
+      relationships: relationshipsInScope,
+      peopleWithUserRelationship: [
+        person,
+        ...person.relationshipsFrom.map((rel) => rel.relatedPerson),
+      ],
+      userNodeId: userId,
+    });
 
     // Enrich edges with source and target labels for tooltip display
     const nodeLabels = new Map<string, string>();
     nodes.forEach((n) => nodeLabels.set(n.id, n.label));
 
-    const enrichedEdges = edges.map((e) => ({
-      ...e,
-      sourceLabel: nodeLabels.get(e.source) || '',
-      targetLabel: nodeLabels.get(e.target) || '',
-    }));
+    // Strip the unified-builder flags so the graph response keeps its
+    // historical shape exactly.
+    const enrichedEdges = edges.map((e) => {
+      const { isUserRelationship: _isUserRelationship, virtual: _virtual, ...edge } = e;
+      return {
+        ...edge,
+        sourceLabel: nodeLabels.get(e.source) || '',
+        targetLabel: nodeLabels.get(e.target) || '',
+      };
+    });
 
     return apiResponse.ok({ nodes, edges: enrichedEdges });
   } catch (error) {

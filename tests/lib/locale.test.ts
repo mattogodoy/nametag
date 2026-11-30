@@ -150,6 +150,7 @@ describe('Locale Utilities', () => {
     it('should return user language preference if set', async () => {
       vi.mocked(prisma.user.findUnique).mockResolvedValue({
         id: 'user1',
+        selfPersonId: null,
         syncSeq: BigInt(0),
         syncTombstoneFloor: BigInt(0),
         language: 'es-ES',
@@ -199,6 +200,7 @@ describe('Locale Utilities', () => {
     it('should return "en" if user language is not set', async () => {
       vi.mocked(prisma.user.findUnique).mockResolvedValue({
         id: 'user1',
+        selfPersonId: null,
         syncSeq: BigInt(0),
         syncTombstoneFloor: BigInt(0),
         language: null,

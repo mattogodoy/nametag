@@ -163,3 +163,57 @@ export function userToGraphNode(id: string, isCenter = false, photo?: string | n
     photo: photo || undefined,
   };
 }
+
+/**
+ * A graph edge that knows where it came from. Edges synthesised from
+ * Person.relationshipToUserId (issue #71) are flagged so consumers can
+ * distinguish them from edges backed by a stored Relationship row.
+ */
+export interface UnifiedGraphEdge extends GraphEdge {
+  isUserRelationship: boolean;
+  virtual: boolean;
+}
+
+/**
+ * The single builder for a unified edge list: person-to-person
+ * Relationship rows plus the synthesised user relationships, both as
+ * directed edges (each relationship contributes its stored direction
+ * and its inverse). Edges are deduplicated by source, target and type,
+ * matching the deduplication the graph routes used to do inline.
+ *
+ * userNodeId is the node representing the user: the linked self person
+ * id when the user has one, otherwise the synthetic `user-<id>` id.
+ */
+export function buildUnifiedGraphEdges(input: {
+  relationships: RelationshipWithInverse[];
+  peopleWithUserRelationship: PersonWithRelationshipToUser[];
+  userNodeId: string;
+}): UnifiedGraphEdge[] {
+  const deduped = new Map<string, UnifiedGraphEdge>();
+  const add = (edge: GraphEdge | undefined, isUserRelationship: boolean) => {
+    if (!edge) {
+      return;
+    }
+    const unified: UnifiedGraphEdge = { ...edge, isUserRelationship, virtual: isUserRelationship };
+    deduped.set(`${edge.source}-${edge.target}-${edge.type}`, unified);
+  };
+
+  for (const relationship of input.relationships) {
+    add(relationshipToGraphEdge(relationship), false);
+    add(inverseRelationshipToGraphEdge(relationship), false);
+  }
+
+  for (const person of input.peopleWithUserRelationship) {
+    // A person has no user relationship to themselves: when the user node
+    // is the linked self person, skip that person's synthesised edges so
+    // no self-loop appears.
+    if (person.id === input.userNodeId) {
+      continue;
+    }
+    for (const edge of relationshipsWithUserToGraphEdges(person, input.userNodeId)) {
+      add(edge, true);
+    }
+  }
+
+  return [...deduped.values()];
+}
