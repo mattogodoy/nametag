@@ -230,7 +230,15 @@ export default function ImportContactsList({
         throw new Error(ignored ? t('ignoreFailed') : t('restoreFailed'));
       }
       if (ignored) {
+        // Drop every per-contact choice made for the ignored contacts, or the
+        // unsaved-changes warning keeps firing for rows that are gone.
+        const gone = new Set(importIds);
+        const keep = <V,>(m: Map<string, V>) =>
+          new Map([...m].filter(([id]) => !gone.has(id)));
         setSelectedIds(new Set());
+        setPerContactGroups((prev) => keep(prev));
+        setPerContactRelationshipTypeId((prev) => keep(prev));
+        setUpdateExistingIds((prev) => new Set([...prev].filter((id) => !gone.has(id))));
       }
       router.refresh();
     } catch (err) {
@@ -371,7 +379,7 @@ export default function ImportContactsList({
       <div className="flex gap-3 pt-4 border-t border-border">
         <button
           onClick={handleImport}
-          disabled={importing || selectedIds.size === 0}
+          disabled={importing || ignoring || selectedIds.size === 0}
           className="px-6 py-2 bg-primary text-on-primary rounded-lg hover:bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
         >
           {importing
@@ -389,7 +397,7 @@ export default function ImportContactsList({
         )}
         <button
           onClick={handleCancel}
-          disabled={importing}
+          disabled={importing || ignoring}
           className="px-6 py-2 bg-surface-elevated text-foreground rounded-lg hover:bg-surface-elevated/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
         >
           {t('cancel')}
