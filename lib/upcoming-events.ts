@@ -244,13 +244,10 @@ export async function getUpcomingEvents(userId: string): Promise<UpcomingEvent[]
     } else {
       const interval = importantDate.reminderInterval || 1;
       const intervalUnit = importantDate.reminderIntervalUnit || 'YEARS';
-      eventDate = getNextOccurrence(
-        storedDate,
-        today,
-        interval,
-        intervalUnit,
-        importantDate.lastReminderSent
-      );
+      // Display follows the event's schedule, not reminder history. The
+      // day-of email stamps lastReminderSent, and passing it here would push
+      // an occurrence that is happening today on to the next cycle.
+      eventDate = getNextOccurrence(storedDate, today, interval, intervalUnit, null);
     }
 
     const daysUntil = getDaysUntil(eventDate, today);
