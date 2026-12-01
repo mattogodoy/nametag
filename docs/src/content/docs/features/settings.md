@@ -11,6 +11,10 @@ Settings is where you shape Nametag around how you work. Here's what you'll find
 
 Your name, surname, nickname, email address, and profile photo. Photo uploads support cropping, so you can frame it the way you want before saving.
 
+### Your contact card
+
+The Profile settings also hold your **contact card**: the person in your network who represents you. Your relationships to people ("this person is my cousin") are stored as regular relationships with this card, which is what lets them appear in the network graph and in relationship paths like any other connection. You can link an existing person as your card, create a new one, or unlink it. If you have not linked one yet, Nametag creates one for you the first time you set a relationship to a person.
+
 ## Appearance
 
 - **Theme**: Light or Dark. Dark is the default.
