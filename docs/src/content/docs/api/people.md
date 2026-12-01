@@ -358,7 +358,7 @@ curl https://your-instance.example.com/api/people/clx1/graph \
 ## Find the relationship path between two people
 
 ```
-GET /api/people/{id}/path?to={otherId}
+GET /api/people/{id}/path?targetId={otherId}
 ```
 
 Finds the shortest chain of relationships connecting two people in your network, for example "Ada is the cousin of your niece". Both people must belong to you and must not be deleted. The chain can pass through any person in your network, including your own contact card, because your relationships are stored as regular relationships with that card.
@@ -367,10 +367,10 @@ Finds the shortest chain of relationships connecting two people in your network,
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `to` | string | Required. The ID of the person to find a path to. |
+| `targetId` | string | Required. The ID of the person to find a path to. |
 
 ```bash
-curl "https://your-instance.example.com/api/people/clx1/path?to=clx2" \
+curl "https://your-instance.example.com/api/people/clx1/path?targetId=clx2" \
   -H "Authorization: Bearer <redacted>"
 ```
 
@@ -392,7 +392,7 @@ When a path exists, `length` is the number of relationship steps and each step n
 }
 ```
 
-When the two people are not connected, the response is `{ "found": false }`. Asking for the path from a person to themselves returns `found: true` with `length: 0`. Returns `400` when `to` is missing, `404` when either person does not exist.
+When the two people are not connected, the response is `{ "found": false }`. Asking for the path from a person to themselves returns `found: true` with `length: 0`. Returns `400` when `targetId` is missing, `404` when either person does not exist.
 
 ## Duplicate detection and merge
 
