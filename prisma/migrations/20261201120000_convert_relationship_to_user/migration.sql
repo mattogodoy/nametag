@@ -20,24 +20,34 @@
 -- nothing.
 
 -- Step 1: create and link a self person for users who need one.
-WITH created AS (
-  INSERT INTO "people" ("id", "userId", "name", "createdAt", "updatedAt")
-  SELECT gen_random_uuid()::text, u."id", u."name", now(), now()
-  FROM "users" AS u
-  WHERE EXISTS (
-    SELECT 1 FROM "people" AS p
-    WHERE p."userId" = u."id" AND p."relationshipToUserId" IS NOT NULL
-  )
-  AND NOT EXISTS (
-    SELECT 1 FROM "people" AS sp
-    WHERE sp."id" = u."selfPersonId" AND sp."deletedAt" IS NULL
-  )
-  RETURNING "id", "userId"
-)
-UPDATE "users" AS u
-SET "selfPersonId" = c."id"
-FROM created AS c
-WHERE u."id" = c."userId";
+-- A DO block on purpose: the sync_stamp trigger on people updates the
+-- users row (syncSeq) for every inserted person, so an INSERT into
+-- people and an UPDATE of users in one statement fail with "tuple to
+-- be updated was already modified". Inside the block each command
+-- runs on its own, which keeps the two apart.
+DO $$
+DECLARE
+  r RECORD;
+  new_id TEXT;
+BEGIN
+  FOR r IN
+    SELECT u."id" AS user_id, u."name" AS user_name
+    FROM "users" AS u
+    WHERE EXISTS (
+      SELECT 1 FROM "people" AS p
+      WHERE p."userId" = u."id" AND p."relationshipToUserId" IS NOT NULL
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM "people" AS sp
+      WHERE sp."id" = u."selfPersonId" AND sp."deletedAt" IS NULL
+    )
+  LOOP
+    new_id := gen_random_uuid()::text;
+    INSERT INTO "people" ("id", "userId", "name", "createdAt", "updatedAt")
+    VALUES (new_id, r.user_id, r.user_name, now(), now());
+    UPDATE "users" SET "selfPersonId" = new_id WHERE "id" = r.user_id;
+  END LOOP;
+END $$;
 
 -- Step 2a: primary rows (person -> self person, stored type).
 INSERT INTO "relationships" ("id", "personId", "relatedPersonId", "relationshipTypeId", "createdAt", "updatedAt")
