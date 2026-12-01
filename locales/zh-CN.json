@@ -539,7 +539,13 @@
         "updated": "已更新{count}个联系人",
         "allSkippedToast": "{skipped, plural, =1 {1个联系人已在Nametag中, 已跳过} other {#个联系人已在Nametag中, 已跳过}}",
         "importSuccessWithUpdatesToast": "{imported, plural, =0 {} =1 {已导入1个联系人} other {已导入#个联系人}}{updated, plural, =0 {} =1 {, 已更新1个联系人} other {, 已更新#个联系人}}{skipped, plural, =0 {} =1 {, 已跳过1个重复项} other {, 已跳过#个重复项}}",
-        "descriptionWithDuplicates": "找到{count}个联系人, 其中{duplicates}个已存在于Nametag中"
+        "descriptionWithDuplicates": "找到{count}个联系人, 其中{duplicates}个已存在于Nametag中",
+        "ignoreSelected": "忽略所选的 {count} 个",
+        "ignoreFailed": "忽略联系人失败",
+        "restoreFailed": "恢复联系人失败",
+        "showIgnored": "显示已忽略的联系人 ({count})",
+        "hideIgnored": "隐藏已忽略的联系人 ({count})",
+        "restoreIgnored": "恢复"
       },
       "notifications": {
         "newContactsFound": "{count} 个新联系人已找到",

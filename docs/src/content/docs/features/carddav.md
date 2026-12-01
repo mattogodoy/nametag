@@ -60,6 +60,12 @@ New contacts found on the CardDAV server that don't yet exist in Nametag show up
 
 Contacts that already exist in Nametag (matched by their vCard UID) are marked with an "Already in Nametag" badge. You can still select these contacts and check the **Update existing contact** option to overwrite the existing record with the data from the import. This is useful when re-importing a VCF file with updated information for a contact you already have.
 
+### Ignoring contacts
+
+Some contacts on your server may not belong in Nametag, like a doctor's office or a plumber. Select them on the import page and click **Ignore**. Ignored contacts no longer count toward the pending imports number and won't come back on later syncs.
+
+They are kept in a collapsed **Show ignored contacts** section at the bottom of the import page. Click **Restore** next to a contact to move it back to the import list. If a contact is deleted from the server, it is removed from the ignored list too.
+
 ## Bulk export
 
 If you're setting up sync for the first time and already have contacts in Nametag, use bulk export to push your existing contacts to the CardDAV server in batches.

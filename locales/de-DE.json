@@ -539,7 +539,13 @@
         "updated": "{count} Kontakte aktualisiert",
         "allSkippedToast": "{skipped, plural, =1 {1 Kontakt war bereits in Nametag und wurde uebersprungen} other {# Kontakte waren bereits in Nametag und wurden uebersprungen}}",
         "importSuccessWithUpdatesToast": "{imported, plural, =0 {} =1 {1 Kontakt importiert} other {# Kontakte importiert}}{updated, plural, =0 {} =1 {, 1 Kontakt aktualisiert} other {, # Kontakte aktualisiert}}{skipped, plural, =0 {} =1 {, 1 Duplikat uebersprungen} other {, # Duplikate uebersprungen}}",
-        "descriptionWithDuplicates": "{count} Kontakte gefunden, {duplicates} bereits in Nametag"
+        "descriptionWithDuplicates": "{count} Kontakte gefunden, {duplicates} bereits in Nametag",
+        "ignoreSelected": "{count} ausgewählte ignorieren",
+        "ignoreFailed": "Kontakte konnten nicht ignoriert werden",
+        "restoreFailed": "Kontakt konnte nicht wiederhergestellt werden",
+        "showIgnored": "Ignorierte Kontakte anzeigen ({count})",
+        "hideIgnored": "Ignorierte Kontakte ausblenden ({count})",
+        "restoreIgnored": "Wiederherstellen"
       },
       "notifications": {
         "newContactsFound": "{count} neue Kontakte gefunden",

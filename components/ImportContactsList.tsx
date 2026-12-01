@@ -35,6 +35,7 @@ interface ImportContactsListProps {
   relationshipTypes: RelationshipType[];
   isFileImport?: boolean;
   existingUids?: string[];
+  ignoredImports?: PendingImport[];
 }
 
 export default function ImportContactsList({
@@ -43,6 +44,7 @@ export default function ImportContactsList({
   relationshipTypes,
   isFileImport = false,
   existingUids = [],
+  ignoredImports = [],
 }: ImportContactsListProps) {
   const t = useTranslations('settings.carddav.import');
   const router = useRouter();
@@ -55,6 +57,8 @@ export default function ImportContactsList({
   const [perContactRelationshipTypeId, setPerContactRelationshipTypeId] = useState<Map<string, string>>(new Map());
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [ignoring, setIgnoring] = useState(false);
+  const [showIgnored, setShowIgnored] = useState(false);
 
   const existingUidSet = useMemo(() => new Set(existingUids), [existingUids]);
   const [updateExistingIds, setUpdateExistingIds] = useState<Set<string>>(new Set());
@@ -213,6 +217,38 @@ export default function ImportContactsList({
     }
   };
 
+  const setIgnored = async (importIds: string[], ignored: boolean) => {
+    setIgnoring(true);
+    setError(null);
+    try {
+      const response = await fetch('/api/carddav/import/ignore', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ importIds, ignored }),
+      });
+      if (!response.ok) {
+        throw new Error(ignored ? t('ignoreFailed') : t('restoreFailed'));
+      }
+      if (ignored) {
+        // Drop every per-contact choice made for the ignored contacts, or the
+        // unsaved-changes warning keeps firing for rows that are gone.
+        const gone = new Set(importIds);
+        const keep = <V,>(m: Map<string, V>) =>
+          new Map([...m].filter(([id]) => !gone.has(id)));
+        setSelectedIds(new Set());
+        setPerContactGroups((prev) => keep(prev));
+        setPerContactRelationshipTypeId((prev) => keep(prev));
+        setUpdateExistingIds((prev) => new Set([...prev].filter((id) => !gone.has(id))));
+      }
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('ignoreFailed'));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } finally {
+      setIgnoring(false);
+    }
+  };
+
   const parsedVCards = useMemo(
     () =>
       new Map(
@@ -227,10 +263,12 @@ export default function ImportContactsList({
     [pendingImports]
   );
 
-  const allSelected = selectedIds.size === pendingImports.length;
+  const allSelected = pendingImports.length > 0 && selectedIds.size === pendingImports.length;
+  const hasActive = pendingImports.length > 0;
 
   return (
     <div className="space-y-6">
+      {hasActive && (<>
       {/* Global Settings: Groups + Relationship side by side */}
       <div className={`grid gap-4 ${relationshipTypes.length > 0 ? 'md:grid-cols-2' : ''}`}>
         {/* Group Selection */}
@@ -277,12 +315,16 @@ export default function ImportContactsList({
         )}
       </div>
 
+      </>)}
+
       {/* Error */}
       {error && (
         <div className="p-4 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 rounded-lg">
           {error}
         </div>
       )}
+
+      {hasActive && (<>
 
       {/* Contacts List */}
       <div className="space-y-3">
@@ -337,21 +379,64 @@ export default function ImportContactsList({
       <div className="flex gap-3 pt-4 border-t border-border">
         <button
           onClick={handleImport}
-          disabled={importing || selectedIds.size === 0}
+          disabled={importing || ignoring || selectedIds.size === 0}
           className="px-6 py-2 bg-primary text-on-primary rounded-lg hover:bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
         >
           {importing
             ? t('importing')
             : t('importSelected', { count: selectedIds.size })}
         </button>
+        {!isFileImport && (
+          <button
+            onClick={() => setIgnored(Array.from(selectedIds), true)}
+            disabled={importing || ignoring || selectedIds.size === 0}
+            className="px-6 py-2 bg-surface-elevated text-foreground rounded-lg hover:bg-surface-elevated/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
+          >
+            {t('ignoreSelected', { count: selectedIds.size })}
+          </button>
+        )}
         <button
           onClick={handleCancel}
-          disabled={importing}
+          disabled={importing || ignoring}
           className="px-6 py-2 bg-surface-elevated text-foreground rounded-lg hover:bg-surface-elevated/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
         >
           {t('cancel')}
         </button>
       </div>
+      </>)}
+
+      {/* Ignored contacts, collapsed by default */}
+      {!isFileImport && ignoredImports.length > 0 && (
+        <div className="border-t border-border pt-4">
+          <button
+            type="button"
+            onClick={() => setShowIgnored((v) => !v)}
+            aria-expanded={showIgnored}
+            className="text-sm font-medium text-muted hover:text-foreground transition-colors"
+          >
+            {showIgnored
+              ? t('hideIgnored', { count: ignoredImports.length })
+              : t('showIgnored', { count: ignoredImports.length })}
+          </button>
+          {showIgnored && (
+            <ul className="mt-3 divide-y divide-border">
+              {ignoredImports.map((ignoredImport) => (
+                <li key={ignoredImport.id} className="flex items-center justify-between py-2">
+                  <span className="text-foreground">{ignoredImport.displayName}</span>
+                  <button
+                    type="button"
+                    onClick={() => setIgnored([ignoredImport.id], false)}
+                    disabled={ignoring}
+                    className="text-sm text-primary hover:underline disabled:opacity-50"
+                  >
+                    {t('restoreIgnored')}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </div>
   );
 }

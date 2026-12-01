@@ -26,6 +26,7 @@ export default async function CardDavSettingsPage() {
     ? await prisma.cardDavPendingImport.count({
         where: {
           connectionId: connection.id,
+          ignoredAt: null,
         },
       })
     : 0;

@@ -539,7 +539,13 @@
         "updated": "{count} контактов обновлено",
         "allSkippedToast": "{skipped, plural, =1 {1 контакт уже был в Nametag и был пропущен} other {# контактов уже были в Nametag и были пропущены}}",
         "importSuccessWithUpdatesToast": "{imported, plural, =0 {} =1 {1 контакт импортирован} other {# контактов импортировано}}{updated, plural, =0 {} =1 {, 1 контакт обновлен} other {, # контактов обновлено}}{skipped, plural, =0 {} =1 {, 1 дубликат пропущен} other {, # дубликатов пропущено}}",
-        "descriptionWithDuplicates": "{count} контактов найдено, {duplicates} уже в Nametag"
+        "descriptionWithDuplicates": "{count} контактов найдено, {duplicates} уже в Nametag",
+        "ignoreSelected": "Игнорировать выбранные ({count})",
+        "ignoreFailed": "Не удалось игнорировать контакты",
+        "restoreFailed": "Не удалось восстановить контакт",
+        "showIgnored": "Показать игнорируемые контакты ({count})",
+        "hideIgnored": "Скрыть игнорируемые контакты ({count})",
+        "restoreIgnored": "Восстановить"
       },
       "notifications": {
         "newContactsFound": "Найдено {count} новых контактов",

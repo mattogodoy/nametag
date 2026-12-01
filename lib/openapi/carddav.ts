@@ -240,11 +240,37 @@ export function carddavPaths(): Record<string, Record<string, unknown>> {
         },
       },
     },
+    '/api/carddav/import/ignore': {
+      post: {
+        tags: ['CardDAV'],
+        summary: 'Ignore or restore pending imports',
+        description: 'Marks discovered CardDAV contacts as ignored so they are hidden from the import list and pending count, and are not re-discovered on later syncs. Pass ignored: false to restore them.',
+        security: sessionOrToken(),
+        requestBody: jsonBody({
+          type: 'object',
+          properties: {
+            importIds: { type: 'array', items: { type: 'string' }, minItems: 1, description: 'IDs of pending imports' },
+            ignored: { type: 'boolean', description: 'true to ignore, false to restore' },
+          },
+          required: ['importIds', 'ignored'],
+        }),
+        responses: {
+          '200': jsonResponse('Pending imports updated', {
+            type: 'object',
+            properties: {
+              updated: { type: 'integer' },
+            },
+          }),
+          '400': ref400(),
+          '401': ref401(),
+        },
+      },
+    },
     '/api/carddav/pending-count': {
       get: {
         tags: ['CardDAV'],
         summary: 'Get pending import count',
-        description: 'Returns the number of contacts discovered on the CardDAV server but not yet imported.',
+        description: 'Returns the number of contacts discovered on the CardDAV server but not yet imported. Ignored contacts are not counted.',
         security: sessionOrToken(),
         responses: {
           '200': jsonResponse('Pending count', {

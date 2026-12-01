@@ -539,7 +539,13 @@
         "updated": "{count} kontakter oppdatert",
         "allSkippedToast": "{skipped, plural, =1 {1 kontakt var allerede i Nametag og ble hoppet over} other {# kontakter var allerede i Nametag og ble hoppet over}}",
         "importSuccessWithUpdatesToast": "{imported, plural, =0 {} =1 {1 kontakt importert} other {# kontakter importert}}{updated, plural, =0 {} =1 {, 1 kontakt oppdatert} other {, # kontakter oppdatert}}{skipped, plural, =0 {} =1 {, 1 duplikat hoppet over} other {, # duplikater hoppet over}}",
-        "descriptionWithDuplicates": "{count} kontakter funnet, {duplicates} finnes allerede i Nametag"
+        "descriptionWithDuplicates": "{count} kontakter funnet, {duplicates} finnes allerede i Nametag",
+        "ignoreSelected": "Ignorer {count} valgte",
+        "ignoreFailed": "Kunne ikke ignorere kontaktene",
+        "restoreFailed": "Kunne ikke gjenopprette kontakten",
+        "showIgnored": "Vis ignorerte kontakter ({count})",
+        "hideIgnored": "Skjul ignorerte kontakter ({count})",
+        "restoreIgnored": "Gjenopprett"
       },
       "notifications": {
         "newContactsFound": "{count} nye kontakter funnet",

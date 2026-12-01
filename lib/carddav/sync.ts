@@ -561,7 +561,7 @@ export async function syncFromServer(
 
     // Return the total pending imports count (not just new ones from this sync)
     const totalPending = await prisma.cardDavPendingImport.count({
-      where: { connectionId: connection.id },
+      where: { connectionId: connection.id, ignoredAt: null },
     });
     result.pendingImports = totalPending;
 

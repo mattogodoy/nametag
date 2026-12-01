@@ -539,7 +539,13 @@
         "updated": "Zaktualizowano kontaktów: {count}",
         "allSkippedToast": "{skipped, plural, one {1 kontakt już był w Nametag i został pominięty} few {# kontakty już były w Nametag i zostały pominięte} many {# kontaktów już było w Nametag i zostało pominiętych} other {# kontaktu już było w Nametag i zostało pominiętych}}",
         "importSuccessWithUpdatesToast": "{imported, plural, =0 {} one {Zaimportowano 1 kontakt} few {Zaimportowano # kontakty} many {Zaimportowano # kontaktów} other {Zaimportowano # kontaktu}}{updated, plural, =0 {} one {, zaktualizowano 1 kontakt} few {, zaktualizowano # kontakty} many {, zaktualizowano # kontaktów} other {, zaktualizowano # kontaktu}}{skipped, plural, =0 {} one {, pominięto 1 duplikat} few {, pominięto # duplikaty} many {, pominięto # duplikatów} other {, pominięto # duplikatu}}",
-        "descriptionWithDuplicates": "Znaleziono kontaktów: {count}, z czego już w Nametag: {duplicates}"
+        "descriptionWithDuplicates": "Znaleziono kontaktów: {count}, z czego już w Nametag: {duplicates}",
+        "ignoreSelected": "Ignoruj zaznaczone ({count})",
+        "ignoreFailed": "Nie udało się zignorować kontaktów",
+        "restoreFailed": "Nie udało się przywrócić kontaktu",
+        "showIgnored": "Pokaż ignorowane kontakty ({count})",
+        "hideIgnored": "Ukryj ignorowane kontakty ({count})",
+        "restoreIgnored": "Przywróć"
       },
       "notifications": {
         "newContactsFound": "Znaleziono nowe kontakty: {count}",
