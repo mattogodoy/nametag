@@ -70,7 +70,7 @@ function drawEdge(rc: RenderContext, edge: SimulationEdge, highlighted: boolean)
   rc.ctx.moveTo(src.x, src.y ?? 0);
   rc.ctx.lineTo(tgt.x, tgt.y ?? 0);
   rc.ctx.strokeStyle = edge.color || '#999';
-  rc.ctx.globalAlpha = highlighted ? 0.8 : 0.15;
+  rc.ctx.globalAlpha = highlighted ? 0.8 : 0.28;
   rc.ctx.setLineDash(edge.lineType === 'DASHED' ? [6, 4] : edge.lineType === 'DOTTED' ? [2, 2] : []);
   rc.ctx.lineWidth = 2;
   rc.ctx.stroke();
@@ -220,20 +220,21 @@ export function paintFrame(
   rc.ctx.translate(rc.transform.x, rc.transform.y);
   rc.ctx.scale(rc.transform.k, rc.transform.k);
 
-  // Draw non-highlighted edges first
-  const highlightedEdgeSources = new Set<string>();
-  if (rc.hoveredNodeId) {
-    for (const e of edges) {
-      const srcId = typeof e.source === 'string' ? e.source : e.source.id;
-      if (srcId === rc.hoveredNodeId) highlightedEdgeSources.add(srcId);
-    }
-  }
+  const endpointId = (v: string | SimulationNode): string => (typeof v === 'string' ? v : v.id);
+  const edgeKeys = new Set<string>();
+  for (const e of edges) edgeKeys.add(`${endpointId(e.source)}|${endpointId(e.target)}`);
 
+  // Draw non-highlighted edges first
   for (const e of edges) {
     if (e.type === 'membership') continue;
-    const srcId = typeof e.source === 'string' ? e.source : e.source.id;
-    const highlighted = srcId === rc.hoveredNodeId;
-    if (!highlighted) drawEdge(rc, e, false);
+    const srcId = endpointId(e.source);
+    const tgtId = endpointId(e.target);
+    if (srcId === rc.hoveredNodeId) continue; // drawn in the highlight pass
+    if (edgeKeys.has(`${tgtId}|${srcId}`)) {
+      // The reverse edge gets drawn instead: highlighted, or as the canonical (lower id) one.
+      if (tgtId === rc.hoveredNodeId || srcId > tgtId) continue;
+    }
+    drawEdge(rc, e, false);
   }
   for (const e of edges) {
     if (e.type === 'membership') continue;
