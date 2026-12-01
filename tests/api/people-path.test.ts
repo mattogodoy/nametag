@@ -13,16 +13,6 @@ vi.mock('@/lib/prisma', () => ({
   },
 }));
 
-vi.mock('@/lib/services/self-person', () => ({
-  resolveSelfPersonId: vi.fn(() => Promise.resolve(null)),
-  userNodeId: vi.fn((userId: string, selfPersonId: string | null) => selfPersonId ?? `user-${userId}`),
-  personNameSelect: {},
-}));
-
-vi.mock('next-intl/server', () => ({
-  getTranslations: vi.fn(() => Promise.resolve((key: string) => (key === 'you' ? 'You' : key))),
-}));
-
 vi.mock('@/lib/logger', () => ({
   createModuleLogger: vi.fn(() => ({
     debug: vi.fn(),
@@ -49,7 +39,6 @@ const peopleFixture = [
     surname: null,
     nickname: null,
     displayNameOverride: null,
-    relationshipToUser: null,
     relationshipsFrom: [
       {
         personId: 'person-a',
@@ -68,7 +57,6 @@ const peopleFixture = [
     surname: null,
     nickname: null,
     displayNameOverride: null,
-    relationshipToUser: null,
     relationshipsFrom: [],
   },
   {
@@ -77,7 +65,6 @@ const peopleFixture = [
     surname: null,
     nickname: null,
     displayNameOverride: null,
-    relationshipToUser: null,
     relationshipsFrom: [],
   },
 ];

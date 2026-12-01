@@ -7,7 +7,7 @@ import {
 } from '@/lib/validations';
 import { apiResponse, handleApiError, parseRequestBody, withAuth } from '@/lib/api-utils';
 import {
-  resolveSelfPersonId,
+  getSelfPersonId,
   setSelfPersonId,
   personNameSelect,
 } from '@/lib/services/self-person';
@@ -16,7 +16,7 @@ import { createPerson } from '@/lib/services/person';
 // GET /api/user/self-person - The Person linked as "me", plus link candidates
 export const GET = withAuth(async (_request, session) => {
   try {
-    const selfPersonId = await resolveSelfPersonId(session.user.id);
+    const selfPersonId = await getSelfPersonId(session.user.id);
 
     const [selfPerson, people] = await Promise.all([
       selfPersonId
@@ -73,7 +73,6 @@ export const PUT = withAuth(async (request, session) => {
 });
 
 // POST /api/user/self-person - Create a new person for yourself and link it as "me"
-// Only ever runs on an explicit user action; nothing auto-creates a self person.
 export const POST = withAuth(async (request, session) => {
   try {
     const body = await parseRequestBody(request);

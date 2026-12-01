@@ -5,9 +5,9 @@ import type { GraphNode } from '@/lib/graph-utils';
 import {
   userToGraphNode,
   personToGraphNode,
-  buildUnifiedGraphEdges,
+  buildGraphEdges,
 } from '@/lib/graph-utils';
-import { resolveSelfPersonId, userNodeId } from '@/lib/services/self-person';
+import { getSelfPersonId, userNodeId } from '@/lib/services/self-person';
 
 export const GET = withAuth(async (_request, session, context) => {
   try {
@@ -38,7 +38,7 @@ export const GET = withAuth(async (_request, session, context) => {
 
     // Issue #71: the node representing the user is the linked self
     // person when there is one, otherwise the synthetic "You" node.
-    const selfPersonId = await resolveSelfPersonId(session.user.id);
+    const selfPersonId = await getSelfPersonId(session.user.id);
     const userId = userNodeId(session.user.id, selfPersonId);
 
     if (!nodeIds.has(userId)) {
@@ -79,9 +79,10 @@ export const GET = withAuth(async (_request, session, context) => {
       }
     });
 
-    // One unified edge list over everything in scope: the center
-    // person's relationships, the relationships between related people,
-    // and the synthesised user relationships of everyone in the graph.
+    // One edge list over everything in scope: the center person's
+    // relationships and the relationships between related people.
+    // Relationships to the user are ordinary rows with the self
+    // person (issue #71), so they are covered by the same rows.
     const relationshipsInScope = [
       ...person.relationshipsFrom,
       ...person.relationshipsFrom.flatMap((rel) =>
@@ -91,29 +92,19 @@ export const GET = withAuth(async (_request, session, context) => {
       ),
     ];
 
-    const edges = buildUnifiedGraphEdges({
+    const edges = buildGraphEdges({
       relationships: relationshipsInScope,
-      peopleWithUserRelationship: [
-        person,
-        ...person.relationshipsFrom.map((rel) => rel.relatedPerson),
-      ],
-      userNodeId: userId,
     });
 
     // Enrich edges with source and target labels for tooltip display
     const nodeLabels = new Map<string, string>();
     nodes.forEach((n) => nodeLabels.set(n.id, n.label));
 
-    // Strip the unified-builder flags so the graph response keeps its
-    // historical shape exactly.
-    const enrichedEdges = edges.map((e) => {
-      const { isUserRelationship: _isUserRelationship, virtual: _virtual, ...edge } = e;
-      return {
-        ...edge,
-        sourceLabel: nodeLabels.get(e.source) || '',
-        targetLabel: nodeLabels.get(e.target) || '',
-      };
-    });
+    const enrichedEdges = edges.map((e) => ({
+      ...e,
+      sourceLabel: nodeLabels.get(e.source) || '',
+      targetLabel: nodeLabels.get(e.target) || '',
+    }));
 
     return apiResponse.ok({ nodes, edges: enrichedEdges });
   } catch (error) {

@@ -4,7 +4,7 @@ import ProfileForm from '@/components/ProfileForm';
 import SelfPersonSettings from '@/components/SelfPersonSettings';
 import { getTranslations } from 'next-intl/server';
 import { prisma } from '@/lib/prisma';
-import { resolveSelfPersonId, personNameSelect } from '@/lib/services/self-person';
+import { getSelfPersonId, personNameSelect } from '@/lib/services/self-person';
 
 export default async function ProfileSettingsPage() {
   const session = await auth();
@@ -14,7 +14,7 @@ export default async function ProfileSettingsPage() {
     redirect('/login');
   }
 
-  const selfPersonId = await resolveSelfPersonId(session.user.id);
+  const selfPersonId = await getSelfPersonId(session.user.id);
   const people = await prisma.person.findMany({
     where: { userId: session.user.id, deletedAt: null },
     select: personNameSelect,

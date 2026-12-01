@@ -43,11 +43,11 @@ model User {
   photo              String?
 
   // The Person record that represents this user ("me"), if linked.
-  // Additive link for issue #71: relationships to the user keep being
-  // stored on Person.relationshipToUserId (deprecated, kept for API
-  // compatibility) and are unified with person-to-person relationships
-  // at read time. SetNull so deleting/trashing the self person unlinks
-  // instead of blocking or cascading the account.
+  // Issue #71: relationships to the user are ordinary Relationship
+  // rows between a person and this self person. SetNull so
+  // deleting/trashing the self person unlinks instead of blocking or
+  // cascading the account (the application also clears the link when
+  // the self person is soft-deleted).
   selfPersonId       String?
   selfPerson         Person?   @relation("UserSelfPerson", fields: [selfPersonId], references: [id], onDelete: SetNull)
 
@@ -96,7 +96,7 @@ model Person {
   nickname                    String?
   lastContact                 DateTime?
   notes                       String?               @db.Text
-  relationshipToUserId        String?               // Relationship from user to this person (nullable for indirect connections)
+  relationshipToUserId        String?               // Legacy: relationship to the user. No longer written (issue #71); values were converted to Relationship rows with the user's self person and the API derives this field from those rows. Column drop is deferred to a later release.
   contactReminderEnabled      Boolean               @default(false)
   contactReminderInterval     Int?
   contactReminderIntervalUnit ReminderIntervalUnit?

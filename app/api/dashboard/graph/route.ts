@@ -4,9 +4,9 @@ import type { GraphNode } from '@/lib/graph-utils';
 import {
   userToGraphNode,
   personToGraphNode,
-  buildUnifiedGraphEdges,
+  buildGraphEdges,
 } from '@/lib/graph-utils';
-import { resolveSelfPersonId, userNodeId } from '@/lib/services/self-person';
+import { getSelfPersonId, userNodeId } from '@/lib/services/self-person';
 
 type DashboardGraphPerson = {
   id: string;
@@ -15,14 +15,6 @@ type DashboardGraphPerson = {
   nickname: string | null;
   displayNameOverride: string | null;
   photo: string | null;
-  relationshipToUser: {
-    label: string;
-    color: string | null;
-    inverse: {
-      label: string;
-      color: string | null;
-    } | null;
-  } | null;
   groups: Array<{
     group: {
       id: string;
@@ -121,24 +113,6 @@ export const GET = withAuth(async (request, session) => {
         nickname: true,
         displayNameOverride: true,
         photo: true,
-        relationshipToUser: {
-          where: {
-            deletedAt: null,
-          },
-          select: {
-            label: true,
-            color: true,
-            inverse: {
-              where: {
-                deletedAt: null,
-              },
-              select: {
-                label: true,
-                color: true,
-              },
-            },
-          },
-        },
         groups: {
           where: {
             group: {
@@ -205,9 +179,10 @@ export const GET = withAuth(async (request, session) => {
     const nameDisplayFormat = user?.nameDisplayFormat;
 
     // Issue #71: when the user has a linked self person, that person IS
-    // the center node and user relationships attach to it directly. With
-    // no link, keep the historical synthetic "You" node as fallback.
-    const selfPersonId = await resolveSelfPersonId(session.user.id);
+    // the center node and relationships to the user are ordinary rows
+    // attached to it. With no link, keep the historical synthetic "You"
+    // node as a display-only fallback (no edges attach to it).
+    const selfPersonId = await getSelfPersonId(session.user.id);
     const userId = userNodeId(session.user.id, selfPersonId);
 
     if (!selfPersonId) {
@@ -221,30 +196,23 @@ export const GET = withAuth(async (request, session) => {
       nodeIds.add(person.id);
     });
 
-    // One unified edge list: person-to-person rows plus the synthesised
-    // user relationships, deduplicated by the builder.
-    const edges = buildUnifiedGraphEdges({
+    // One edge list built from the stored relationship rows,
+    // deduplicated by the builder.
+    const edges = buildGraphEdges({
       relationships: people.flatMap((person) =>
         person.relationshipsFrom.filter((r) => nodeIds.has(r.relatedPersonId)),
       ),
-      peopleWithUserRelationship: people,
-      userNodeId: userId,
     });
 
     // Enrich edges with source and target labels for tooltip display
     const nodeLabels = new Map<string, string>();
     nodes.forEach((n) => nodeLabels.set(n.id, n.label));
 
-    // Strip the unified-builder flags so the graph response keeps its
-    // historical shape exactly.
-    const enrichedEdges = edges.map((e) => {
-      const { isUserRelationship: _isUserRelationship, virtual: _virtual, ...edge } = e;
-      return {
-        ...edge,
-        sourceLabel: nodeLabels.get(e.source) || '',
-        targetLabel: nodeLabels.get(e.target) || '',
-      };
-    });
+    const enrichedEdges = edges.map((e) => ({
+      ...e,
+      sourceLabel: nodeLabels.get(e.source) || '',
+      targetLabel: nodeLabels.get(e.target) || '',
+    }));
 
     return apiResponse.ok({ nodes, edges: enrichedEdges });
   } catch (error) {

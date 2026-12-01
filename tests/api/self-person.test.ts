@@ -5,13 +5,20 @@ const mocks = vi.hoisted(() => ({
   userUpdate: vi.fn(),
   personFindMany: vi.fn(),
   personFindFirst: vi.fn(),
+  personUpdate: vi.fn(),
+  relationshipUpdateMany: vi.fn(),
   createPerson: vi.fn(),
 }));
 
 vi.mock('@/lib/prisma', () => ({
   prisma: {
     user: { findUnique: mocks.userFindUnique, update: mocks.userUpdate },
-    person: { findMany: mocks.personFindMany, findFirst: mocks.personFindFirst },
+    person: {
+      findMany: mocks.personFindMany,
+      findFirst: mocks.personFindFirst,
+      update: mocks.personUpdate,
+    },
+    relationship: { updateMany: mocks.relationshipUpdateMany },
   },
 }));
 
@@ -50,12 +57,14 @@ describe('/api/user/self-person', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.userUpdate.mockResolvedValue({ id: 'user-1' });
+    mocks.personUpdate.mockResolvedValue({ id: 'person-1' });
+    mocks.relationshipUpdateMany.mockResolvedValue({ count: 0 });
   });
 
-  it('GET returns the resolved link and the link candidates', async () => {
+  it('GET returns the linked self person and the link candidates', async () => {
     mocks.userFindUnique.mockResolvedValue({ selfPersonId: 'person-self' });
     mocks.personFindFirst
-      .mockResolvedValueOnce({ id: 'person-self' }) // resolve: link still valid
+      .mockResolvedValueOnce({ id: 'person-self' }) // getSelfPersonId: link still valid
       .mockResolvedValueOnce({ id: 'person-self', name: 'Me', surname: null, nickname: null, displayNameOverride: null }); // GET self person
     mocks.personFindMany.mockResolvedValue([
       { id: 'person-self', name: 'Me', surname: null, nickname: null, displayNameOverride: null },
@@ -72,6 +81,7 @@ describe('/api/user/self-person', () => {
 
   it('PUT links an owned, non-deleted person', async () => {
     mocks.personFindFirst.mockResolvedValue({ id: 'person-1' });
+    mocks.userFindUnique.mockResolvedValue({ selfPersonId: null });
 
     const response = await PUT(jsonRequest('PUT', { personId: 'person-1' }));
     const body = await response.json();
@@ -81,6 +91,36 @@ describe('/api/user/self-person', () => {
     expect(mocks.userUpdate).toHaveBeenCalledWith(
       expect.objectContaining({ data: { selfPersonId: 'person-1' } }),
     );
+  });
+
+  it('PUT clears the linked person\'s stored relationship to the user', async () => {
+    mocks.personFindFirst.mockResolvedValue({ id: 'person-1' });
+    mocks.userFindUnique.mockResolvedValue({ selfPersonId: null });
+
+    await PUT(jsonRequest('PUT', { personId: 'person-1' }));
+
+    expect(mocks.personUpdate).toHaveBeenCalledWith({
+      where: { id: 'person-1' },
+      data: { relationshipToUserId: null },
+    });
+  });
+
+  it('PUT removes relationship rows with the previous self person when relinking', async () => {
+    mocks.personFindFirst.mockResolvedValue({ id: 'person-1' });
+    mocks.userFindUnique.mockResolvedValue({ selfPersonId: 'person-old-self' });
+
+    await PUT(jsonRequest('PUT', { personId: 'person-1' }));
+
+    expect(mocks.relationshipUpdateMany).toHaveBeenCalledWith({
+      where: {
+        deletedAt: null,
+        OR: [
+          { personId: 'person-1', relatedPersonId: 'person-old-self' },
+          { personId: 'person-old-self', relatedPersonId: 'person-1' },
+        ],
+      },
+      data: { deletedAt: expect.any(Date) },
+    });
   });
 
   it('PUT with null unlinks', async () => {

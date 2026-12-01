@@ -56,6 +56,7 @@ const mocks = vi.hoisted(() => {
     personLocation: { updateMany: personLocationUpdateMany, deleteMany: personLocationDeleteMany },
     personCustomField: { updateMany: personCustomFieldUpdateMany, deleteMany: personCustomFieldDeleteMany },
     personCustomFieldValue: { updateMany: personCustomFieldValueUpdateMany, deleteMany: personCustomFieldValueDeleteMany },
+    user: { updateMany: vi.fn(() => Promise.resolve({ count: 0 })) },
     importantDate: { findMany: importantDateFindMany, updateMany: importantDateUpdateMany, deleteMany: importantDateDeleteMany },
     journalEntryPerson: {
       findMany: journalEntryPersonFindMany,
@@ -106,6 +107,10 @@ const mocks = vi.hoisted(() => {
 
 vi.mock('../../../lib/prisma', () => ({
   prisma: {
+    user: {
+      findUnique: vi.fn(() => Promise.resolve(null)),
+      updateMany: vi.fn(() => Promise.resolve({ count: 0 })),
+    },
     person: {
       create: mocks.personCreate,
       update: mocks.personUpdate,
@@ -146,6 +151,12 @@ vi.mock('../../../lib/carddav/auto-export', () => ({
   autoUpdatePerson: mocks.autoUpdatePerson,
 }));
 
+vi.mock('../../../lib/services/user-relationship', () => ({
+  setUserRelationship: vi.fn(() => Promise.resolve()),
+  attachDerivedRelationshipToUser: vi.fn(() => Promise.resolve()),
+  getDerivedRelationshipToUserId: vi.fn(() => Promise.resolve(null)),
+}));
+
 // ---------------------------------------------------------------------------
 // Module under test (imported AFTER mocks)
 // ---------------------------------------------------------------------------
@@ -157,6 +168,10 @@ import {
   restorePerson,
   mergePeople,
 } from '../../../lib/services/person';
+import {
+  setUserRelationship,
+  attachDerivedRelationshipToUser,
+} from '../../../lib/services/user-relationship';
 import type { PersonUpdateInput } from '../../../lib/services/person';
 import { TIMEZONES, setProcessTimezone, restoreTimezoneAfterEach } from '../../helpers/timezone';
 
@@ -266,11 +281,15 @@ describe('createPerson', () => {
     expect(call.data.name).toBe('Alice');
   });
 
-  it('connects relationshipToUser when provided', async () => {
+  it('converts relationshipToUserId into relationship rows when provided', async () => {
     await createPerson(USER_ID, makeMinimalPersonData());
 
     const call = mocks.personCreate.mock.calls[0][0];
-    expect(call.data.relationshipToUser).toEqual({ connect: { id: 'rel-type-1' } });
+    expect(call.data.relationshipToUser).toBeUndefined();
+    expect(setUserRelationship).toHaveBeenCalledWith(USER_ID, PERSON_ID, 'rel-type-1');
+    expect(attachDerivedRelationshipToUser).toHaveBeenCalledWith(USER_ID, [
+      expect.objectContaining({ id: PERSON_ID }),
+    ]);
   });
 
   /**
@@ -317,6 +336,7 @@ describe('createPerson', () => {
 
     const call = mocks.personCreate.mock.calls[0][0];
     expect(call.data.relationshipToUser).toBeUndefined();
+    expect(setUserRelationship).not.toHaveBeenCalled();
   });
 
   it('creates group associations when groupIds are provided', async () => {
@@ -738,22 +758,25 @@ describe('updatePerson', () => {
     });
   });
 
-  it('connects relationshipToUser when id provided', async () => {
+  it('converts relationshipToUserId into relationship rows when id provided', async () => {
     await updatePerson(PERSON_ID, USER_ID, { relationshipToUserId: 'rel-type-1' });
     const call = mocks.personUpdate.mock.calls[0][0];
-    expect(call.data.relationshipToUser).toEqual({ connect: { id: 'rel-type-1' } });
+    expect(call.data).not.toHaveProperty('relationshipToUser');
+    expect(setUserRelationship).toHaveBeenCalledWith(USER_ID, PERSON_ID, 'rel-type-1');
   });
 
-  it('disconnects relationshipToUser when null provided', async () => {
+  it('clears the relationship rows when null provided', async () => {
     await updatePerson(PERSON_ID, USER_ID, { relationshipToUserId: null });
     const call = mocks.personUpdate.mock.calls[0][0];
-    expect(call.data.relationshipToUser).toEqual({ disconnect: true });
+    expect(call.data).not.toHaveProperty('relationshipToUser');
+    expect(setUserRelationship).toHaveBeenCalledWith(USER_ID, PERSON_ID, null);
   });
 
   it('does not include relationshipToUser when not in data', async () => {
     await updatePerson(PERSON_ID, USER_ID, { name: 'Alice' });
     const call = mocks.personUpdate.mock.calls[0][0];
     expect(call.data).not.toHaveProperty('relationshipToUser');
+    expect(setUserRelationship).not.toHaveBeenCalled();
   });
 
   it('returns the updated person', async () => {

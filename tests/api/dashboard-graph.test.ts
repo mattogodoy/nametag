@@ -21,7 +21,7 @@ vi.mock('@/lib/prisma', () => ({
 
 // Mock self-person service: no linked self person in these tests
 vi.mock('@/lib/services/self-person', () => ({
-  resolveSelfPersonId: vi.fn(() => Promise.resolve(null)),
+  getSelfPersonId: vi.fn(() => Promise.resolve(null)),
   userNodeId: vi.fn((userId: string, selfPersonId: string | null) => selfPersonId ?? `user-${userId}`),
   personNameSelect: {},
 }));

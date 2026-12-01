@@ -84,7 +84,7 @@ export function sharedSchemas(): Record<string, unknown> {
         nickname: { type: ['string', 'null'] },
         lastContact: { type: ['string', 'null'], format: 'date-time', description: 'Date of last contact' },
         notes: { type: ['string', 'null'], description: 'Markdown-formatted notes' },
-        relationshipToUserId: { type: ['string', 'null'], description: 'Deprecated: ID of the relationship type to the user. Kept for API compatibility; relationships to the user are unified with person-to-person relationships at read time (see the self person link, User.selfPersonId) and this field will be removed in a future release.', deprecated: true },
+        relationshipToUserId: { type: ['string', 'null'], description: 'Deprecated: ID of the relationship type to the user. On write the value is converted into a Relationship row between the person and the user\'s self person and is not stored; on read it is derived from that row. The underlying column will be dropped in a future release.', deprecated: true },
         contactReminderEnabled: { type: 'boolean' },
         contactReminderInterval: { type: ['integer', 'null'], minimum: 1, maximum: 99 },
         contactReminderIntervalUnit: {
@@ -184,9 +184,6 @@ export function sharedSchemas(): Record<string, unknown> {
         relatedPersonId: { type: 'string', description: 'CUID identifier' },
         relationshipTypeId: { type: ['string', 'null'], description: 'CUID identifier' },
         notes: { type: ['string', 'null'] },
-        isUserRelationship: { type: 'boolean', description: 'Only present on entries synthesised from a person\'s relationshipToUserId in the unified relationships list: true marks the entry as a relationship with the user rather than a stored row.' },
-        virtual: { type: 'boolean', description: 'Only present on synthesised entries: true means the entry has no stored Relationship row and is read-only through this endpoint.' },
-        source: { type: 'string', enum: ['relationshipToUser'], description: 'Only present on synthesised entries: where the entry was derived from.' },
         person: {
           oneOf: [
             { $ref: '#/components/schemas/PersonSummary' },

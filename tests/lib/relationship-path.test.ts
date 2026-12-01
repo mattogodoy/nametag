@@ -1,30 +1,30 @@
 import { describe, it, expect } from 'vitest';
 import { findRelationshipPath } from '@/lib/relationship-path';
-import { buildUnifiedGraphEdges } from '@/lib/graph-utils';
+import { buildGraphEdges } from '@/lib/graph-utils';
 
 const nodes = [
   { id: 'a', label: 'Alice' },
   { id: 'b', label: 'Bob' },
   { id: 'c', label: 'Carol' },
   { id: 'd', label: 'Dan' },
-  { id: 'user-user-1', label: 'You' },
+  { id: 'me', label: 'Me' },
 ];
 
 /**
- * Edges as the unified builder emits them: every relationship appears
+ * Edges as the graph builder emits them: every relationship appears
  * in both directions, the backwards direction carrying the inverse
  * label. Alice is Bob's parent; Bob is Carol's friend; Dan is only
- * connected through the user node.
+ * connected through the self person ("me"), who is an ordinary node.
  */
 const edges = [
   { source: 'a', target: 'b', type: 'Parent' },
   { source: 'b', target: 'a', type: 'Child' },
   { source: 'b', target: 'c', type: 'Friend' },
   { source: 'c', target: 'b', type: 'Friend' },
-  { source: 'd', target: 'user-user-1', type: 'Cousin' },
-  { source: 'user-user-1', target: 'd', type: 'Cousin' },
-  { source: 'a', target: 'user-user-1', type: 'Self' },
-  { source: 'user-user-1', target: 'a', type: 'Self' },
+  { source: 'd', target: 'me', type: 'Cousin' },
+  { source: 'me', target: 'd', type: 'Cousin' },
+  { source: 'a', target: 'me', type: 'Self' },
+  { source: 'me', target: 'a', type: 'Self' },
 ];
 
 describe('findRelationshipPath', () => {
@@ -51,19 +51,19 @@ describe('findRelationshipPath', () => {
   });
 
   it('prefers the shortest route when several exist', () => {
-    // a -> user -> d is 2 hops; there is no shorter route to Dan.
+    // a -> me -> d is 2 hops; there is no shorter route to Dan.
     const path = findRelationshipPath(nodes, edges, 'a', 'd');
     expect(path?.length).toBe(2);
   });
 
-  it('can pass through the user node', () => {
+  it('can pass through the self person', () => {
     const path = findRelationshipPath(nodes, edges, 'd', 'c');
-    expect(path?.nodes.map((n) => n.id)).toEqual(['d', 'user-user-1', 'a', 'b', 'c']);
+    expect(path?.nodes.map((n) => n.id)).toEqual(['d', 'me', 'a', 'b', 'c']);
   });
 
   it('returns null when no path exists', () => {
-    const withoutUser = edges.filter((e) => !e.source.includes('user') && !e.target.includes('user'));
-    expect(findRelationshipPath(nodes, withoutUser, 'd', 'a')).toBeNull();
+    const withoutSelf = edges.filter((e) => e.source !== 'me' && e.target !== 'me');
+    expect(findRelationshipPath(nodes, withoutSelf, 'd', 'a')).toBeNull();
   });
 
   it('returns null for unknown endpoints', () => {
@@ -85,8 +85,8 @@ describe('findRelationshipPath', () => {
     expect(path?.nodes).toEqual([{ id: 'a', label: 'Alice' }]);
   });
 
-  it('works over edges produced by the unified builder', () => {
-    const unified = buildUnifiedGraphEdges({
+  it('works over edges produced by the graph builder', () => {
+    const built = buildGraphEdges({
       relationships: [
         {
           personId: 'a',
@@ -97,22 +97,22 @@ describe('findRelationshipPath', () => {
             inverse: { label: 'Child', color: '#000000' },
           },
         },
-      ],
-      peopleWithUserRelationship: [
         {
-          id: 'b',
-          relationshipToUser: {
+          // Bob's relationship to the user is an ordinary stored row
+          // between Bob and the self person.
+          personId: 'b',
+          relatedPersonId: 'me',
+          relationshipType: {
             label: 'Friend',
             color: '#111111',
             inverse: { label: 'Friend', color: '#111111' },
           },
         },
       ],
-      userNodeId: 'user-user-1',
     });
 
-    const path = findRelationshipPath(nodes, unified, 'a', 'user-user-1');
-    expect(path?.nodes.map((n) => n.id)).toEqual(['a', 'b', 'user-user-1']);
+    const path = findRelationshipPath(nodes, built, 'a', 'me');
+    expect(path?.nodes.map((n) => n.id)).toEqual(['a', 'b', 'me']);
     expect(path?.steps.map((s) => s.label)).toEqual(['Parent', 'Friend']);
   });
 });

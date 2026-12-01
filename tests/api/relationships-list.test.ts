@@ -19,11 +19,6 @@ vi.mock('../../lib/prisma', () => ({
   },
 }));
 
-vi.mock('@/lib/services/self-person', () => ({
-  resolveSelfPersonId: vi.fn(() => Promise.resolve(null)),
-  personNameSelect: { id: true, name: true, surname: true, nickname: true, displayNameOverride: true },
-}));
-
 vi.mock('../../lib/auth', () => ({
   auth: vi.fn(() =>
     Promise.resolve({
@@ -124,22 +119,20 @@ describe('GET /api/relationships', () => {
   });
 });
 
-describe('GET /api/relationships (unified, issue #71)', () => {
+describe('GET /api/relationships (issue #71: stored rows only)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.relationshipFindMany.mockResolvedValue([]);
   });
 
-  it('includes synthesised user relationships, flagged as virtual', async () => {
+  it('returns only stored rows, with no synthesised user relationships', async () => {
+    // A person carrying a legacy relationshipToUserId value must not
+    // produce an entry: only Relationship rows are returned, so the
+    // person query is never consulted.
+    mocks.relationshipFindMany.mockResolvedValue([]);
     mocks.personFindMany.mockResolvedValue([
       {
         id: 'person-1',
         name: 'Alice',
-        surname: null,
-        nickname: null,
-        displayNameOverride: null,
-        createdAt: new Date('2026-01-01T00:00:00Z'),
-        updatedAt: new Date('2026-01-01T00:00:00Z'),
         relationshipToUserId: 'type-friend',
         relationshipToUser: { id: 'type-friend', name: 'FRIEND', label: 'Friend', color: '#10B981' },
       },
@@ -150,13 +143,31 @@ describe('GET /api/relationships (unified, issue #71)', () => {
     const body = await response.json();
 
     expect(response.status).toBe(200);
-    expect(body.relationships).toHaveLength(1);
-    const entry = body.relationships[0];
-    expect(entry.isUserRelationship).toBe(true);
-    expect(entry.virtual).toBe(true);
-    expect(entry.source).toBe('relationshipToUser');
-    expect(entry.personId).toBe('person-1');
-    expect(entry.relatedPersonId).toBe('user-user-123');
-    expect(entry.relationshipType.label).toBe('Friend');
+    expect(body.relationships).toEqual([]);
+    expect(mocks.personFindMany).not.toHaveBeenCalled();
+  });
+
+  it('returns stored rows between a person and the self person unchanged', async () => {
+    const stored = [
+      {
+        id: 'rel-1',
+        personId: 'person-1',
+        relatedPersonId: 'person-self',
+        relationshipTypeId: 'type-friend',
+        person: { id: 'person-1', name: 'Alice', surname: null, nickname: null },
+        relatedPerson: { id: 'person-self', name: 'Me', surname: null, nickname: null },
+        relationshipType: { id: 'type-friend', name: 'FRIEND', label: 'Friend', color: '#10B981' },
+      },
+    ];
+    mocks.relationshipFindMany.mockResolvedValue(stored);
+
+    const request = new Request('http://localhost/api/relationships');
+    const response = await GET(request);
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.relationships).toEqual(stored);
+    expect(body.relationships[0]).not.toHaveProperty('isUserRelationship');
+    expect(body.relationships[0]).not.toHaveProperty('virtual');
   });
 });

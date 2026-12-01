@@ -2,12 +2,11 @@
  * Relationship path finder (issue #233).
  *
  * Pure BFS shortest path over a directed edge list, typically the
- * unified graph edges from buildUnifiedGraphEdges: every relationship
- * contributes a forward edge labelled with its type and an inverse edge
- * labelled with the inverse type, so traversing an edge "backwards"
- * naturally reports the inverse label. Paths may pass through the node
- * representing the user (the linked self person, or the synthetic
- * user node when no self person is linked).
+ * graph edges from buildGraphEdges: every relationship contributes a
+ * forward edge labelled with its type and an inverse edge labelled
+ * with the inverse type, so traversing an edge "backwards" naturally
+ * reports the inverse label. Paths may pass through any person in the
+ * network, including the user's own contact card.
  *
  * The node list is authoritative: edges touching a node that is not in
  * the list are ignored, which is how soft-deleted people (excluded

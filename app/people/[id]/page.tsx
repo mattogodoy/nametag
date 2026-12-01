@@ -3,6 +3,7 @@ import { redirect, notFound } from 'next/navigation';
 import Link from 'next/link';
 import BackLink from '@/components/BackLink';
 import { prisma } from '@/lib/prisma';
+import { attachDerivedRelationshipToUser } from '@/lib/services/user-relationship';
 import UserRelationshipCard from '@/components/UserRelationshipCard';
 import RelationshipManager from '@/components/RelationshipManager';
 import RelationshipPathFinder from '@/components/RelationshipPathFinder';
@@ -262,6 +263,11 @@ export default async function PersonDetailsPage({
     notFound();
   }
 
+  // The relationship to the user is derived from the stored
+  // relationship rows with the self person (issue #71); the legacy
+  // column is no longer written.
+  await attachDerivedRelationshipToUser(session.user.id, [person]);
+
   // Convert Prisma Decimal objects to plain numbers for client components
   const serializedLocations = person.locations.map((loc) => ({
     ...loc,
@@ -287,8 +293,9 @@ export default async function PersonDetailsPage({
     (p) => !relatedPersonIds.has(p.id)
   );
 
-  // relationshipToUserId stores the relationship FROM the user TO this person
-  // (e.g., if Peter is my child, it stores "Child"). Use it directly.
+  // The derived relationshipToUser carries the person's relationship
+  // to the user (e.g., if Peter is my child, it is the "Child" type).
+  // Use it directly.
   const relationshipToUser = person.relationshipToUser;
 
   return (

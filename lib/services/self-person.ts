@@ -2,25 +2,24 @@
  * Self person service: the link between a user account and the Person
  * record that represents that user ("me").
  *
- * Issue #71, Option C (additive unification): the link is a nullable
- * User.selfPersonId column. Existing relationship storage
- * (Person.relationshipToUserId) is untouched; reads unify both sources.
+ * Issue #71: the link is the nullable User.selfPersonId column, and a
+ * person's relationship to the user is an ordinary Relationship row
+ * between that person and the self person (see
+ * lib/services/user-relationship.ts). Person.relationshipToUserId is
+ * no longer written by the application; a data migration converted the
+ * stored values into rows.
  *
- * Resolution rules:
- * - An explicit link (set in Settings or by the migration backfill) wins,
- *   as long as the linked person still exists, belongs to the user and is
- *   not soft-deleted. A stale link is cleared.
- * - Otherwise, if exactly one non-deleted person has a relationship-to-user
- *   type named SELF, that person is linked lazily and the link persisted.
- * - Zero or multiple candidates means no link. Never auto-create a person.
+ * Reads are pure: getSelfPersonId only looks the link up and validates
+ * that the linked person still exists, belongs to the user and is not
+ * soft-deleted. It never writes and never guesses a self person from
+ * relationship data. The link changes only through explicit writes:
+ * setSelfPersonId (Settings / the self-person API), ensureSelfPersonId
+ * (write paths that need a self person to attach a relationship to),
+ * and deletePerson, which clears the link when the linked person is
+ * soft-deleted.
  */
 
 import { prisma } from '@/lib/prisma';
-import { createModuleLogger } from '@/lib/logger';
-
-const log = createModuleLogger('self-person-service');
-
-export const SELF_RELATIONSHIP_TYPE_NAME = 'SELF';
 
 export const personNameSelect = {
   id: true,
@@ -31,91 +30,110 @@ export const personNameSelect = {
 } as const;
 
 /**
- * IDs of people that claim to be the user via a SELF relationship type.
- * Pure query, no writes, so it is safe to call anywhere.
+ * The user's linked self person id, or null when there is no valid
+ * link. Pure query, no writes, so it is safe to call from GET handlers.
+ * A stale link (person soft-deleted or no longer owned) reads as null;
+ * it is cleared on the write paths, not here.
  */
-export async function findSelfPersonCandidateIds(userId: string): Promise<string[]> {
-  const candidates = await prisma.person.findMany({
-    where: {
-      userId,
-      deletedAt: null,
-      relationshipToUser: {
-        deletedAt: null,
-        name: { equals: SELF_RELATIONSHIP_TYPE_NAME, mode: 'insensitive' },
-      },
-    },
-    select: { id: true },
-    orderBy: { createdAt: 'asc' },
-  });
-  return candidates.map((person) => person.id);
-}
-
-/**
- * Resolve the user's self person id, applying the lazy backfill described
- * in the module comment. Returns null when there is no unambiguous self
- * person. Idempotent: once persisted, later calls return the stored link.
- */
-export async function resolveSelfPersonId(userId: string): Promise<string | null> {
+export async function getSelfPersonId(userId: string): Promise<string | null> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: { selfPersonId: true },
   });
 
-  if (!user) {
+  if (!user?.selfPersonId) {
     return null;
   }
 
-  if (user.selfPersonId) {
-    const linked = await prisma.person.findFirst({
-      where: { id: user.selfPersonId, userId, deletedAt: null },
-      select: { id: true },
-    });
-    if (linked) {
-      return linked.id;
-    }
-    // Stale link (person deleted, trashed or no longer owned). Clear it and
-    // fall through to candidate resolution.
-    await prisma.user.update({
-      where: { id: userId },
-      data: { selfPersonId: null },
-      select: { id: true },
-    });
-  }
-
-  const candidates = await findSelfPersonCandidateIds(userId);
-  if (candidates.length !== 1) {
-    if (candidates.length > 1) {
-      log.warn(
-        { userId, candidateCount: candidates.length },
-        'Multiple SELF people found; leaving self person unlinked',
-      );
-    }
-    return null;
-  }
-
-  const selfPersonId = candidates[0];
-  await prisma.user.update({
-    where: { id: userId },
-    data: { selfPersonId },
+  const linked = await prisma.person.findFirst({
+    where: { id: user.selfPersonId, userId, deletedAt: null },
     select: { id: true },
   });
-  return selfPersonId;
+
+  return linked?.id ?? null;
 }
 
 /**
  * Set or clear the explicit self person link. The caller is responsible
- * for validating that a non-null personId belongs to the user and is not
- * soft-deleted.
+ * for validating that a non-null personId belongs to the user and is
+ * not soft-deleted.
+ *
+ * Linking a person also settles their relationship to the user: any
+ * Person.relationshipToUserId value they still carry is cleared, and
+ * relationship rows between them and the previous self person are
+ * removed, because a person cannot be related to themself.
  */
 export async function setSelfPersonId(
   userId: string,
   selfPersonId: string | null,
 ): Promise<void> {
+  if (selfPersonId) {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { selfPersonId: true },
+    });
+    const previousSelfPersonId = user?.selfPersonId ?? null;
+
+    await prisma.person.update({
+      where: { id: selfPersonId },
+      data: { relationshipToUserId: null },
+    });
+
+    if (previousSelfPersonId && previousSelfPersonId !== selfPersonId) {
+      await prisma.relationship.updateMany({
+        where: {
+          deletedAt: null,
+          OR: [
+            { personId: selfPersonId, relatedPersonId: previousSelfPersonId },
+            { personId: previousSelfPersonId, relatedPersonId: selfPersonId },
+          ],
+        },
+        data: { deletedAt: new Date() },
+      });
+    }
+  }
+
   await prisma.user.update({
     where: { id: userId },
     data: { selfPersonId },
     select: { id: true },
   });
+}
+
+/**
+ * Return the user's self person id, creating and linking a self person
+ * first when none is linked. Write paths only: this is the on-demand
+ * creation the data model relies on instead of guessing from
+ * relationship data at read time. The created person is named after
+ * the user record.
+ */
+export async function ensureSelfPersonId(userId: string): Promise<string> {
+  const existing = await getSelfPersonId(userId);
+  if (existing) {
+    return existing;
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { name: true },
+  });
+
+  if (!user) {
+    throw new Error(`Cannot create a self person for unknown user ${userId}`);
+  }
+
+  const person = await prisma.person.create({
+    data: { userId, name: user.name },
+    select: { id: true },
+  });
+
+  await prisma.user.update({
+    where: { id: userId },
+    data: { selfPersonId: person.id },
+    select: { id: true },
+  });
+
+  return person.id;
 }
 
 /**

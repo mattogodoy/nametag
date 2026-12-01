@@ -2,19 +2,17 @@ import { prisma } from '@/lib/prisma';
 import { findPersonById } from '@/lib/prisma-queries';
 import { apiError } from '@/lib/api-errors';
 import { apiResponse, handleApiError, withAuth } from '@/lib/api-utils';
-import { buildUnifiedGraphEdges } from '@/lib/graph-utils';
+import { buildGraphEdges } from '@/lib/graph-utils';
 import { findRelationshipPath } from '@/lib/relationship-path';
-import { resolveSelfPersonId, userNodeId } from '@/lib/services/self-person';
 import { formatGraphName } from '@/lib/nameUtils';
-import { getTranslations } from 'next-intl/server';
 
 // GET /api/people/[id]/path?targetId=<id> - Shortest relationship path (issue #233)
 //
-// The path runs over the unified relationship network: stored
-// person-to-person rows plus the synthesised user relationships, so a
-// path may pass through the node representing the user (the linked
-// self person, or the synthetic You node when none is linked). Deleted
-// people are excluded from the network and can never be path nodes.
+// The path runs over the stored relationship network. Relationships
+// to the user are ordinary rows with the user's self person (issue
+// #71), so a path may pass through the self person exactly like
+// through anyone else. Deleted people are excluded from the network
+// and can never be path nodes.
 export const GET = withAuth(async (request, session, context) => {
   try {
     const { id } = await context.params;
@@ -41,9 +39,6 @@ export const GET = withAuth(async (request, session, context) => {
       select: { nameOrder: true, nameDisplayFormat: true },
     });
 
-    const selfPersonId = await resolveSelfPersonId(session.user.id);
-    const userId = userNodeId(session.user.id, selfPersonId);
-
     const people = await prisma.person.findMany({
       where: { userId: session.user.id, deletedAt: null },
       select: {
@@ -52,17 +47,6 @@ export const GET = withAuth(async (request, session, context) => {
         surname: true,
         nickname: true,
         displayNameOverride: true,
-        relationshipToUser: {
-          where: { deletedAt: null },
-          select: {
-            label: true,
-            color: true,
-            inverse: {
-              where: { deletedAt: null },
-              select: { label: true, color: true },
-            },
-          },
-        },
         relationshipsFrom: {
           where: { deletedAt: null, relatedPerson: { deletedAt: null } },
           select: {
@@ -84,19 +68,13 @@ export const GET = withAuth(async (request, session, context) => {
       },
     });
 
-    const t = await getTranslations('people');
     const nodes = people.map((person) => ({
       id: person.id,
       label: formatGraphName(person, user?.nameOrder, user?.nameDisplayFormat),
     }));
-    if (!selfPersonId) {
-      nodes.push({ id: userId, label: t('you') });
-    }
 
-    const edges = buildUnifiedGraphEdges({
+    const edges = buildGraphEdges({
       relationships: people.flatMap((person) => person.relationshipsFrom),
-      peopleWithUserRelationship: people,
-      userNodeId: userId,
     });
 
     const path = findRelationshipPath(nodes, edges, id, targetId);
