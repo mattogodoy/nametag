@@ -35,6 +35,7 @@ export default function CustomFieldTemplateForm({
   const [options, setOptions] = useState<string[]>(
     template?.options.length ? template.options : ['']
   );
+  const [allowMultiple, setAllowMultiple] = useState(template?.allowMultiple ?? false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -62,7 +63,7 @@ export default function CustomFieldTemplateForm({
 
     const payload =
       type === 'SELECT'
-        ? { name, type, options: options.filter((o) => o.trim() !== '') }
+        ? { name, type, options: options.filter((o) => o.trim() !== ''), allowMultiple }
         : { name, type, options: [] };
 
     try {
@@ -80,10 +81,12 @@ export default function CustomFieldTemplateForm({
       if (res.ok) {
         onSaved();
       } else {
-        const data = (await res.json()) as { error?: string };
+        const data = (await res.json()) as { error?: string; code?: string };
         // Map known statuses to translated strings; fall back to the API's
         // raw message for cases we haven't mapped (already English-only).
-        if (res.status === 409) {
+        if (data.code === 'custom_field_has_multiple_values') {
+          setError(tErrors('hasMultipleValues'));
+        } else if (res.status === 409) {
           setError(tErrors('duplicateName'));
         } else {
           setError(data.error ?? tErrors('somethingWentWrong'));
@@ -179,6 +182,15 @@ export default function CustomFieldTemplateForm({
           >
             + {t('addOption')}
           </button>
+          <label className="mt-3 flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={allowMultiple}
+              onChange={(e) => setAllowMultiple(e.target.checked)}
+              className="rounded text-primary focus:ring-primary"
+            />
+            <span className="text-sm text-foreground">{t('allowMultipleLabel')}</span>
+          </label>
         </div>
       )}
 

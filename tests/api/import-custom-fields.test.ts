@@ -9,7 +9,8 @@ const mocks = vi.hoisted(() => ({
   templateCreate: vi.fn(),
   templateCount: vi.fn(),
   // personCustomFieldValue
-  cfvUpsert: vi.fn(),
+  cfvCreateMany: vi.fn(),
+  cfvDeleteMany: vi.fn(),
   // person
   personFindFirst: vi.fn(),
   personCreate: vi.fn(),
@@ -41,7 +42,8 @@ vi.mock('../../lib/prisma', () => ({
       count: mocks.templateCount,
     },
     personCustomFieldValue: {
-      upsert: mocks.cfvUpsert,
+      createMany: mocks.cfvCreateMany,
+      deleteMany: mocks.cfvDeleteMany,
     },
     person: {
       findFirst: mocks.personFindFirst,
@@ -127,7 +129,7 @@ describe('Import — custom field round-trip', () => {
     mocks.personGroupCreate.mockResolvedValue({});
     mocks.relTypeFindFirst.mockResolvedValue(null);
     mocks.journalEntryFindFirst.mockResolvedValue(null);
-    mocks.cfvUpsert.mockResolvedValue({});
+    mocks.cfvCreateMany.mockResolvedValue({});
     mocks.templateCreate.mockResolvedValue({ id: 'new-tpl-1' });
     mocks.importantDateCount.mockResolvedValue(0);
     mocks.templateCount.mockResolvedValue(0);
@@ -205,7 +207,7 @@ describe('Import — custom field round-trip', () => {
     );
   });
 
-  it('upserts a valid value and skips an invalid one for the same slug', async () => {
+  it('imports a valid value and skips an invalid one for the same slug', async () => {
     // 'diet' with SELECT options ['vegan', 'omnivore'] exists in db
     mocks.templateFindFirst.mockImplementation(async ({ where }) => {
       if (where.slug === 'diet') {
@@ -236,11 +238,11 @@ describe('Import — custom field round-trip', () => {
     const response = await importRoute(makeRequest(payload));
     expect(response.status).toBe(200);
 
-    // upsert called exactly once (only for the valid 'vegan' value)
-    expect(mocks.cfvUpsert).toHaveBeenCalledTimes(1);
-    expect(mocks.cfvUpsert).toHaveBeenCalledWith(
+    // createMany called exactly once (only for the valid 'vegan' value)
+    expect(mocks.cfvCreateMany).toHaveBeenCalledTimes(1);
+    expect(mocks.cfvCreateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        create: expect.objectContaining({ value: 'vegan' }),
+        data: expect.objectContaining({ value: 'vegan' }),
       })
     );
   });
@@ -268,11 +270,11 @@ describe('Import — custom field round-trip', () => {
     const response = await importRoute(makeRequest(payload));
     expect(response.status).toBe(200);
 
-    // upsert must NOT be called — unknown slug skipped silently
-    expect(mocks.cfvUpsert).not.toHaveBeenCalled();
+    // createMany must NOT be called: unknown slug skipped silently
+    expect(mocks.cfvCreateMany).not.toHaveBeenCalled();
   });
 
-  it('full round-trip: one new template, one reused, valid value upserted, invalid skipped, unknown slug skipped', async () => {
+  it('full round-trip: one new template, one reused, valid value imported, invalid skipped, unknown slug skipped', async () => {
     // 'diet' exists in db; 'pet-count' does not
     mocks.templateFindFirst.mockImplementation(async ({ where }) => {
       if (where.slug === 'diet') {
@@ -314,11 +316,11 @@ describe('Import — custom field round-trip', () => {
       expect.objectContaining({ data: expect.objectContaining({ slug: 'diet' }) })
     );
 
-    // upsert called once — only for the valid diet → vegan
-    expect(mocks.cfvUpsert).toHaveBeenCalledTimes(1);
-    expect(mocks.cfvUpsert).toHaveBeenCalledWith(
+    // createMany called once, only for the valid diet value (vegan)
+    expect(mocks.cfvCreateMany).toHaveBeenCalledTimes(1);
+    expect(mocks.cfvCreateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        create: expect.objectContaining({ value: 'vegan' }),
+        data: expect.objectContaining({ value: 'vegan' }),
       })
     );
   });

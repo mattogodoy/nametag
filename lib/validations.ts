@@ -152,16 +152,18 @@ export const customFieldTemplateCreateSchema = z
     name: z.string().trim().min(1, 'Name is required').max(60, 'Name must be 60 characters or fewer'),
     type: customFieldTypeSchema,
     options: z.array(optionSchema).max(50, 'Up to 50 options').optional(),
+    allowMultiple: z.boolean().optional(),
   })
   .refine(
     (val) => val.type !== 'SELECT' || (val.options && val.options.length > 0),
-    { message: 'At least one option is required for single-select fields', path: ['options'] }
+    { message: 'At least one option is required for select fields', path: ['options'] }
   );
 
 export const customFieldTemplateUpdateSchema = z
   .object({
     name: z.string().trim().min(1).max(60).optional(),
     options: z.array(optionSchema).max(50).optional(),
+    allowMultiple: z.boolean().optional(),
   })
   .refine((val) => Object.keys(val).length > 0, {
     message: 'At least one field must be provided',
@@ -606,6 +608,7 @@ export const importDataSchema = z.object({
     slug: z.string(),
     type: z.enum(['TEXT', 'NUMBER', 'BOOLEAN', 'SELECT']),
     options: z.array(z.string()).optional(),
+    allowMultiple: z.boolean().optional(),
     order: z.number().optional(),
   })).optional(),
 });

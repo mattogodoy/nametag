@@ -147,6 +147,7 @@ export function sharedSchemas(): Record<string, unknown> {
         slug: { type: 'string', example: 'dietary-restriction', description: 'Stable, immutable, derived from name at create time' },
         type: { type: 'string', enum: ['TEXT', 'NUMBER', 'BOOLEAN', 'SELECT'] },
         options: { type: 'array', items: { type: 'string' }, description: 'Only meaningful when type=SELECT' },
+        allowMultiple: { type: 'boolean', description: 'Only meaningful when type=SELECT. When true, a person can hold several options, stored as one PersonCustomFieldValue per option.' },
         order: { type: 'integer', description: 'Display order' },
         createdAt: { type: 'string', format: 'date-time' },
         updatedAt: { type: 'string', format: 'date-time' },
@@ -158,7 +159,7 @@ export function sharedSchemas(): Record<string, unknown> {
           },
         },
       },
-      required: ['id', 'userId', 'name', 'slug', 'type', 'options', 'order'],
+      required: ['id', 'userId', 'name', 'slug', 'type', 'options', 'allowMultiple', 'order'],
     },
     Group: {
       type: 'object',

@@ -327,6 +327,7 @@ export const GET = withAuth(async (request, session) => {
         slug: t.slug,
         type: t.type,
         options: t.options,
+        allowMultiple: t.allowMultiple,
         order: t.order,
       })),
       notificationEndpoints,

@@ -48,6 +48,7 @@ describe('CustomFieldsManager', () => {
         slug: 'dietary-restriction',
         type: 'TEXT' as const,
         options: [],
+        allowMultiple: false,
         order: 0,
         createdAt: new Date(),
         updatedAt: new Date(),

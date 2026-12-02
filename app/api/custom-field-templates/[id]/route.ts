@@ -2,8 +2,10 @@ import { prisma } from '@/lib/prisma';
 import { lockUserRow } from '@/lib/db/user-lock';
 import { withDeadlockRetry } from '@/lib/db/deadlock';
 import { customFieldTemplateUpdateSchema, validateRequest } from '@/lib/validations';
+import { apiError } from '@/lib/api-errors';
 import { apiResponse, handleApiError, parseRequestBody, withAuth } from '@/lib/api-utils';
 import { sanitizeName } from '@/lib/sanitize';
+import { withPeopleCounts } from '@/lib/customFields/persistence';
 
 /**
  * Detects an unambiguous option rename by set-difference.
@@ -50,7 +52,7 @@ export const GET = withAuth(async (_request, session, context) => {
       return apiResponse.notFound('Custom field template not found');
     }
 
-    return apiResponse.ok({ template });
+    return apiResponse.ok({ template: (await withPeopleCounts(prisma, [template]))[0] });
   } catch (error) {
     return handleApiError(error, 'custom-field-templates-get');
   }
@@ -68,7 +70,7 @@ export const PUT = withAuth(async (request, session, context) => {
       return validation.response;
     }
 
-    const { name, options } = validation.data;
+    const { name, options, allowMultiple } = validation.data;
 
     // Load existing template
     const existing = await prisma.customFieldTemplate.findFirst({
@@ -84,12 +86,30 @@ export const PUT = withAuth(async (request, session, context) => {
     }
 
     // Build update data (slug is immutable — never updated)
-    const updateData: { name?: string; options?: string[] } = {};
+    const updateData: { name?: string; options?: string[]; allowMultiple?: boolean } = {};
     if (name !== undefined) {
       updateData.name = sanitizeName(name) || name;
     }
     if (options !== undefined) {
       updateData.options = options;
+    }
+    if (allowMultiple !== undefined && existing.type === 'SELECT' && allowMultiple !== existing.allowMultiple) {
+      // Turning multi-select off would have to drop values; refuse while anyone has more than one.
+      if (!allowMultiple) {
+        const multi = await prisma.personCustomFieldValue.groupBy({
+          by: ['personId'],
+          where: { templateId: id },
+          having: { personId: { _count: { gt: 1 } } },
+          take: 1,
+        });
+        if (multi.length > 0) {
+          return apiError(
+            'custom_field_has_multiple_values',
+            'Some people have more than one value for this field. Remove the extra values before turning off multiple selection.'
+          );
+        }
+      }
+      updateData.allowMultiple = allowMultiple;
     }
 
     // Detect an unambiguous option rename for SELECT templates and cascade it.
@@ -100,7 +120,7 @@ export const PUT = withAuth(async (request, session, context) => {
 
     let template: Awaited<ReturnType<typeof prisma.customFieldTemplate.update<{
       where: { id: string };
-      data: { name?: string; options?: string[] };
+      data: { name?: string; options?: string[]; allowMultiple?: boolean };
       include: { _count: { select: { values: true } } };
     }>>>;
 
@@ -139,7 +159,7 @@ export const PUT = withAuth(async (request, session, context) => {
       });
     }
 
-    return apiResponse.ok({ template });
+    return apiResponse.ok({ template: (await withPeopleCounts(prisma, [template]))[0] });
   } catch (error) {
     return handleApiError(error, 'custom-field-templates-update');
   }

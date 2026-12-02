@@ -22,9 +22,11 @@ Nametag supports four field types:
 - **Text**: free-form text
 - **Number**: a numeric value
 - **Boolean**: a simple yes/no toggle
-- **Select**: a dropdown chosen from a list of options you define when creating the template
+- **Select**: one or more values chosen from a list of options you define when creating the template
 
-When you create a Select field, you'll also define the list of allowed options. A field's type can't be changed after creation, since existing values on people already depend on it, but the name and options can still be edited.
+When you create a Select field, you'll also define the list of allowed options. Check **Allow multiple** if a person can have several of them at once (for example, a list of hobbies or dietary restrictions). Single Select fields show a dropdown on the person's edit page; multiple-choice fields show a checkbox for each option.
+
+A field's type can't be changed after creation, since existing values on people already depend on it, but the name, options and **Allow multiple** setting can still be edited. You can turn **Allow multiple** off again only when nobody has more than one option selected for that field.
 
 ## Reordering templates
 
@@ -36,7 +38,7 @@ On a person's edit page, every custom field template you've defined appears as a
 
 ## Filtering by custom field values
 
-On the People page, you can filter your list down to people whose custom field matches a specific value using the `?cf=slug:value` URL parameter, for example `?cf=company:Acme`. This is useful for narrowing your list by anything you track as a custom field, like company, department, or a membership tier.
+On the People page, you can filter your list down to people whose custom field matches a specific value using the `?cf=slug:value` URL parameter, for example `?cf=company:Acme`. For a Select field that allows multiple values, the filter matches anyone who has that option among their selections. This is useful for narrowing your list by anything you track as a custom field, like company, department, or a membership tier.
 
 ## Tier limits
 
@@ -58,4 +60,4 @@ Self-hosted installations are not subject to these limits.
 | Max SELECT options per template | 50 |
 | Max templates in reorder | 200 |
 | Field value max length | 2,000 characters |
-| Max custom field values per person | 200 |
+| Max custom field values per person | 200 (each selected option of a multiple-choice field counts as one) |

@@ -6,6 +6,7 @@ import { apiError } from '@/lib/api-errors';
 import { sanitizeName } from '@/lib/sanitize';
 import { canCreateResource } from '@/lib/billing';
 import { deriveSlug } from '@/lib/customFields/slug';
+import { withPeopleCounts } from '@/lib/customFields/persistence';
 
 // GET /api/custom-field-templates - List all custom field templates for the current user
 export const GET = withAuth(async (_request, session) => {
@@ -23,7 +24,7 @@ export const GET = withAuth(async (_request, session) => {
       orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
     });
 
-    return apiResponse.ok({ templates });
+    return apiResponse.ok({ templates: await withPeopleCounts(prisma, templates) });
   } catch (error) {
     return handleApiError(error, 'custom-field-templates-list');
   }
@@ -50,7 +51,7 @@ export const POST = withAuth(async (request, session) => {
       return validation.response;
     }
 
-    const { name, type, options } = validation.data;
+    const { name, type, options, allowMultiple } = validation.data;
 
     // Sanitize the name
     const sanitizedName = sanitizeName(name) || name;
@@ -76,6 +77,7 @@ export const POST = withAuth(async (request, session) => {
         slug,
         type,
         options: options ?? [],
+        allowMultiple: type === 'SELECT' && (allowMultiple ?? false),
         order,
       },
       include: {

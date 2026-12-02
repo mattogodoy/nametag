@@ -29,6 +29,41 @@ export default function CustomFieldsSection({ templates, values, onChange }: Pro
   return (
     <div className="space-y-4">
       {templates.map((template) => {
+        if (template.type === 'SELECT' && template.allowMultiple) {
+          const selected = values.filter((v) => v.templateId === template.id).map((v) => v.value);
+          const stale = selected.filter((v) => !template.options.includes(v));
+          const toggle = (opt: string, on: boolean) =>
+            onChange(
+              on
+                ? [...values, { templateId: template.id, value: opt }]
+                : values.filter((v) => v.templateId !== template.id || v.value !== opt)
+            );
+          return (
+            <fieldset key={template.id}>
+              <legend className="block text-sm font-medium text-foreground mb-1">
+                {template.name}
+              </legend>
+              <div className="flex flex-wrap gap-x-4 gap-y-1">
+                {[...stale, ...template.options].map((opt) => (
+                  <label key={opt} className="inline-flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={selected.includes(opt)}
+                      onChange={(e) => toggle(opt, e.target.checked)}
+                      className="rounded text-primary focus:ring-primary"
+                    />
+                    <span className="text-sm text-foreground">{opt}</span>
+                  </label>
+                ))}
+              </div>
+              {stale.length > 0 && (
+                <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
+                  {t('person.valueOutOfOptions')}
+                </p>
+              )}
+            </fieldset>
+          );
+        }
         const current = valueByTemplate.get(template.id) ?? '';
         return (
           <div key={template.id}>

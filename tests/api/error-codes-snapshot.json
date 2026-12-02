@@ -26,6 +26,7 @@
   "subscription_required": 403,
   "group_name_taken": 409,
   "relationship_type_name_taken": 409,
+  "custom_field_has_multiple_values": 409,
   "custom_field_name_taken": 409,
   "important_date_type_exists": 409,
   "relationship_exists": 409,
