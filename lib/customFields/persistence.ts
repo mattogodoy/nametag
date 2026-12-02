@@ -49,6 +49,7 @@ export async function validateCustomFieldValues(
     },
   });
   const byId = new Map(templates.map((t) => [t.id, t]));
+  const seen = new Set<string>();
 
   for (const input of inputs) {
     const template = byId.get(input.templateId);
@@ -61,6 +62,15 @@ export async function validateCustomFieldValues(
     if (!result.ok) {
       throw new CustomFieldValidationError(`${template.name}: ${result.error}`);
     }
+    const key = template.allowMultiple ? `${input.templateId}\u0000${input.value}` : input.templateId;
+    if (seen.has(key)) {
+      throw new CustomFieldValidationError(
+        template.allowMultiple
+          ? `${template.name}: duplicate value`
+          : `${template.name}: only one value allowed`
+      );
+    }
+    seen.add(key);
   }
 }
 
@@ -71,8 +81,8 @@ export async function validateCustomFieldValues(
  *   - inputs is what the client sent. undefined means "don't touch existing values" — caller should
  *     not call this function in that case.
  *   - Empty array means "clear all values for this person".
- *   - Non-empty array: validate each entry against its template's type, delete rows for templates
- *     not in the new set, upsert rows in the new set.
+ *   - Non-empty array: validate each entry against its template's type, then replace all rows.
+ *     A multi-select template may appear once per selected option.
  *
  * Throws CustomFieldValidationError on validation failures. Caller should convert that into a 400.
  */
@@ -90,21 +100,51 @@ export async function applyCustomFieldValues(
   // Validate first — throws CustomFieldValidationError on any failure
   await validateCustomFieldValues(prisma, userId, inputs);
 
-  // Apply: delete templates no longer in the set + upsert each provided value, in one transaction
-  const incomingIds = inputs.map((i) => i.templateId);
+  // A multi-select template has one row per option, so diff per (template, value):
+  // drop rows that are gone, insert the new ones, leave unchanged rows alone.
+  const valuesByTemplate = new Map<string, string[]>();
+  for (const input of inputs) {
+    valuesByTemplate.set(input.templateId, [...(valuesByTemplate.get(input.templateId) ?? []), input.value]);
+  }
   // Retried as a whole on a sync deadlock (lib/db/deadlock.ts). The queries
   // are built inside the callback: a batch's queries run once, so a retry
   // needs fresh ones.
   await withDeadlockRetry(() => prisma.$transaction([
     prisma.personCustomFieldValue.deleteMany({
-      where: { personId, templateId: { notIn: incomingIds } },
+      where: {
+        personId,
+        OR: [
+          { templateId: { notIn: [...valuesByTemplate.keys()] } },
+          ...[...valuesByTemplate].map(([templateId, values]) => ({
+            templateId,
+            value: { notIn: values },
+          })),
+        ],
+      },
     }),
-    ...inputs.map((input) =>
-      prisma.personCustomFieldValue.upsert({
-        where: { personId_templateId: { personId, templateId: input.templateId } },
-        create: { personId, templateId: input.templateId, value: input.value },
-        update: { value: input.value },
-      })
-    ),
+    prisma.personCustomFieldValue.createMany({
+      data: inputs.map((input) => ({ personId, templateId: input.templateId, value: input.value })),
+      skipDuplicates: true,
+    }),
   ]));
+}
+
+/**
+ * `_count.values` counts rows, but a multi-select template has one row per selected
+ * option. Replace it with the number of distinct people for those templates.
+ */
+export async function withPeopleCounts<
+  T extends { id: string; allowMultiple: boolean; _count: { values: number } },
+>(prisma: PrismaClientLike, templates: T[]): Promise<T[]> {
+  const multiIds = templates.filter((t) => t.allowMultiple).map((t) => t.id);
+  if (multiIds.length === 0) return templates;
+  const pairs = await prisma.personCustomFieldValue.groupBy({
+    by: ['templateId', 'personId'],
+    where: { templateId: { in: multiIds } },
+  });
+  const people = new Map<string, number>();
+  for (const p of pairs) people.set(p.templateId, (people.get(p.templateId) ?? 0) + 1);
+  return templates.map((t) =>
+    t.allowMultiple ? { ...t, _count: { ...t._count, values: people.get(t.id) ?? 0 } } : t
+  );
 }

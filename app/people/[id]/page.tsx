@@ -760,13 +760,16 @@ export default async function PersonDetailsPage({
                     {tCf('sectionTitle')}
                   </h3>
                   <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {person.customFieldValues.map((v) => {
+                    {Object.values(Object.groupBy(person.customFieldValues, (v) => v.templateId)).map((group) => {
+                      // Multi-select templates have one row per option: show them together, in option order
+                      const rows = group!.toSorted((a, b) => a.template.options.indexOf(a.value) - b.template.options.indexOf(b.value));
+                      const v = rows[0];
                       const display =
                         v.template.type === 'BOOLEAN'
                           ? v.value === 'true'
                             ? tCf('booleanYes')
                             : tCf('booleanNo')
-                          : v.value;
+                          : rows.map((r) => r.value).join(', ');
                       return (
                         <div key={v.id}>
                           <dt className="text-xs text-muted-foreground">{v.template.name}</dt>

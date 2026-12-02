@@ -92,7 +92,7 @@ Adds a new person. Can include group memberships, important dates, multi-value c
 | `cardDavSyncEnabled` | boolean | |
 | `displayNameOverride` | string or null | Per-person display name override, used in Nametag and CardDAV sync. |
 | `phoneNumbers`, `emails`, `addresses`, `urls`, `imHandles`, `locations`, `customFields` | array | Multi-value vCard-style fields, each `{ type, ...fields }`. |
-| `customFieldValues` | array | `{ templateId, value }` pairs for typed custom field templates. |
+| `customFieldValues` | array | `{ templateId, value }` pairs for typed custom field templates. A Select template with `allowMultiple` may appear once per selected option; any other template at most once. |
 
 ```bash
 curl -X POST https://your-instance.example.com/api/people \

@@ -62,7 +62,7 @@ export function customFieldsPaths(): Record<string, Record<string, unknown>> {
       put: {
         tags: ['Custom Fields'],
         summary: 'Update a custom field template',
-        description: 'Updates name and/or options. Type and slug are immutable.',
+        description: 'Updates name, options, allowMultiple and/or defaultOptions. Type and slug are immutable. allowMultiple can only be turned off when no person has more than one value. Default options follow an option rename and are dropped when their option is removed; turning allowMultiple off keeps only the first default.',
         security: sessionOrToken(),
         parameters: [pathParam('id', 'Template ID')],
         requestBody: zodBody(customFieldTemplateUpdateSchema),
@@ -74,6 +74,7 @@ export function customFieldsPaths(): Record<string, Record<string, unknown>> {
           '400': ref400(),
           '401': ref401(),
           '404': ref404(),
+          '409': resp("allowMultiple cannot be turned off while a person has more than one value (code: 'custom_field_has_multiple_values')"),
         },
       },
       delete: {

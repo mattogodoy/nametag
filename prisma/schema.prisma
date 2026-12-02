@@ -995,6 +995,10 @@ model CustomFieldTemplate {
   slug      String
   type      CustomFieldType
   options   String[]        @default([])
+  // Only meaningful for SELECT: lets a person hold several of the options
+  allowMultiple Boolean     @default(false)
+  // SELECT options pre-selected when a new person is created
+  defaultOptions String[]   @default([])
   order     Int             @default(0)
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
@@ -1034,7 +1038,8 @@ model PersonCustomFieldValue {
   person   Person              @relation(fields: [personId], references: [id], onDelete: Cascade)
   template CustomFieldTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
 
-  @@unique([personId, templateId])
+  // Multi-select templates store one row per selected option
+  @@unique([personId, templateId, value])
   @@index([templateId, value])
   @@map("person_custom_field_values")
 }
