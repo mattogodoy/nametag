@@ -43,21 +43,41 @@ function paint(edges: SimulationEdge[], hoveredNodeId: string | null): string[] 
   return strokes;
 }
 
-describe('paintFrame edge deduplication', () => {
+describe('paintFrame edge highlighting', () => {
   const a = node('a', 0);
   const b = node('b', 50);
-  const pair = [edge(a, b, 'a-to-b'), edge(b, a, 'b-to-a')];
+  const c = node('c', 100);
+  const edges = [edge(a, b, 'a-b'), edge(c, b, 'c-b')];
 
-  it('draws a bidirectional pair once, using the lower-id source', () => {
-    expect(paint(pair, null)).toEqual(['a-to-b']);
+  it('draws each edge once', () => {
+    expect(paint(edges, null)).toEqual(['a-b', 'c-b']);
   });
 
-  it('draws only the edge leaving the hovered node', () => {
-    expect(paint(pair, 'b')).toEqual(['b-to-a']);
-    expect(paint(pair, 'a')).toEqual(['a-to-b']);
+  it('highlights edges touching the hovered node from either end, drawn last', () => {
+    expect(paint(edges, 'a')).toEqual(['c-b', 'a-b']);
+    expect(paint(edges, 'b')).toEqual(['a-b', 'c-b']);
   });
+});
 
-  it('still draws one-directional edges', () => {
-    expect(paint([edge(b, a, 'only')], null)).toEqual(['only']);
+describe('paintFrame line types', () => {
+  it('maps each lineType to its dash pattern', () => {
+    const a = node('a', 0);
+    const b = node('b', 50);
+    const dashes: number[][] = [];
+    const { ctx } = recordingCtx();
+    const withDash = new Proxy(ctx, {
+      get: (target, prop: string) =>
+        prop === 'setLineDash' ? (d: number[]) => dashes.push(d) : Reflect.get(target, prop),
+      set: (target, prop: string, value: unknown) => Reflect.set(target, prop, value),
+    });
+    paintFrame(
+      {
+        ctx: withDash, transform: zoomIdentity, width: 100, height: 100, lod: 'dots',
+        isDark: false, isMobile: false, hoveredNodeId: null, getPhoto: () => undefined,
+      },
+      [],
+      (['SOLID', 'DASHED', 'DOTTED'] as const).map((lineType) => ({ ...edge(a, b, lineType), lineType })),
+    );
+    expect(dashes).toEqual([[], [6, 4], [2, 2]]);
   });
 });

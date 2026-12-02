@@ -50,6 +50,8 @@ GET /api/dashboard/graph
 
 Returns a D3-compatible graph (`nodes`, `edges`) of all people and their relationships, centered on you. Supports filtering by group.
 
+Each pair of connected nodes appears as a single edge. `type` is the relationship read from the `source` side and `inverseType` from the `target` side (for example `Father` and `Child`). Both directions share the same `color` and `lineType`.
+
 **Query parameters**
 
 | Parameter | Type | Description |
@@ -70,7 +72,7 @@ curl "https://your-instance.example.com/api/dashboard/graph?includeGroupIds=clxg
     { "id": "clx1", "label": "Ada Lovelace", "groups": ["Family"], "colors": ["#FF5733"], "isCenter": false }
   ],
   "edges": [
-    { "source": "user", "target": "clx1", "type": "Friend", "color": "#4287f5" }
+    { "source": "clx1", "target": "user-clxuser", "type": "Father", "inverseType": "Child", "color": "#4287f5", "lineType": "DASHED", "sourceLabel": "Ada Lovelace", "targetLabel": "You" }
   ]
 }
 ```

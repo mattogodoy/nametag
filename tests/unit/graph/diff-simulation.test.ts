@@ -38,7 +38,7 @@ describe('diffSimulationData', () => {
     const prev = [mkNode('a', { x: 100, y: 200 })];
     const incoming = [mkNode('a'), mkNode('b')];
     const incomingEdges: SimulationEdge[] = [
-      { source: 'a', target: 'b', type: 'friend', color: '#fff' },
+      { source: 'a', target: 'b', type: 'friend', color: '#fff', lineType: 'SOLID' },
     ];
     const { nodes } = diffSimulationData(prev, incoming, [], incomingEdges);
     const b = nodes.find((n) => n.id === 'b')!;
@@ -55,7 +55,7 @@ describe('diffSimulationData', () => {
   it('drops edges whose endpoints are not in the retained node set', () => {
     const incoming = [mkNode('a')];
     const incomingEdges: SimulationEdge[] = [
-      { source: 'a', target: 'missing', type: 'friend', color: '#fff' },
+      { source: 'a', target: 'missing', type: 'friend', color: '#fff', lineType: 'SOLID' },
     ];
     const { edges } = diffSimulationData([], incoming, [], incomingEdges);
     expect(edges).toEqual([]);

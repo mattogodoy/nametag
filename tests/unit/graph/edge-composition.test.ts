@@ -38,7 +38,7 @@ describe('buildHubAndSpokeEdges', () => {
 
   it('collapses a person→bubble edge into a single you→bubble edge', () => {
     const rawEdges: SimulationEdge[] = [
-      { source: 'user-1', target: 'p-alice', type: 'friend', color: '#f00', lineType: 'SOLID' },
+      { source: 'user-1', target: 'p-alice', type: 'friend', color: '#f00', lineType: 'DASHED' },
     ];
     const out = buildHubAndSpokeEdges({
       rawEdges,
@@ -125,7 +125,7 @@ describe('buildHubAndSpokeEdges', () => {
       color: null, memberCount: 1, memberIds: ['p-sarah'], isExpanded: true,
     };
     const rawEdges: SimulationEdge[] = [
-      { source: 'p-john', target: 'p-sarah', type: 'father', color: '#0f0', lineType: 'SOLID' },
+      { source: 'p-john', target: 'p-sarah', type: 'father', color: '#0f0', lineType: 'DASHED' },
     ];
     const out = buildHubAndSpokeEdges({
       rawEdges,
@@ -133,7 +133,7 @@ describe('buildHubAndSpokeEdges', () => {
       neutralEdgeColor: neutralColor,
     });
     expect(out).toEqual([
-      { source: 'p-john', target: 'p-sarah', type: 'father', color: '#0f0', lineType: 'SOLID' },
+      { source: 'p-john', target: 'p-sarah', type: 'father', color: '#0f0', lineType: 'DASHED' },
       { source: 'bubble:g-work', target: 'p-john', type: 'membership', color: neutralColor, lineType: 'SOLID' },
       { source: 'bubble:g-family', target: 'p-sarah', type: 'membership', color: neutralColor, lineType: 'SOLID' },
     ]);
@@ -182,5 +182,14 @@ describe('buildHubAndSpokeEdges', () => {
       { source: 'p-john', target: 'bubble:g-family', type: 'aggregated', color: neutralColor, lineType: 'SOLID' },
       { source: 'bubble:g-work', target: 'p-john', type: 'membership', color: neutralColor, lineType: 'SOLID' },
     ]);
+  });
+
+  it('emits exactly one edge per pair regardless of direction', () => {
+    const rawEdges: SimulationEdge[] = [
+      { source: 'user-1', target: 'p-alice', type: 'father', inverseType: 'child', color: '#f00', lineType: 'DASHED' },
+      { source: 'p-alice', target: 'user-1', type: 'child', color: '#f00', lineType: 'DASHED' },
+    ];
+    const out = buildHubAndSpokeEdges({ rawEdges, simNodes: [center, alice], neutralEdgeColor: neutralColor });
+    expect(out).toEqual([rawEdges[0]]);
   });
 });

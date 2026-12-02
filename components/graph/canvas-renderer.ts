@@ -70,7 +70,7 @@ function drawEdge(rc: RenderContext, edge: SimulationEdge, highlighted: boolean)
   rc.ctx.moveTo(src.x, src.y ?? 0);
   rc.ctx.lineTo(tgt.x, tgt.y ?? 0);
   rc.ctx.strokeStyle = edge.color || '#999';
-  rc.ctx.globalAlpha = highlighted ? 0.8 : 0.28;
+  rc.ctx.globalAlpha = highlighted ? 0.8 : 0.28; // one line now carries what two overlapping 0.15 lines used to
   rc.ctx.setLineDash(edge.lineType === 'DASHED' ? [6, 4] : edge.lineType === 'DOTTED' ? [2, 2] : []);
   rc.ctx.lineWidth = 2;
   rc.ctx.stroke();
@@ -221,25 +221,16 @@ export function paintFrame(
   rc.ctx.scale(rc.transform.k, rc.transform.k);
 
   const endpointId = (v: string | SimulationNode): string => (typeof v === 'string' ? v : v.id);
-  const edgeKeys = new Set<string>();
-  for (const e of edges) edgeKeys.add(`${endpointId(e.source)}|${endpointId(e.target)}`);
+  const touchesHovered = (e: SimulationEdge): boolean =>
+    rc.hoveredNodeId !== null &&
+    (endpointId(e.source) === rc.hoveredNodeId || endpointId(e.target) === rc.hoveredNodeId);
 
   // Draw non-highlighted edges first
   for (const e of edges) {
-    if (e.type === 'membership') continue;
-    const srcId = endpointId(e.source);
-    const tgtId = endpointId(e.target);
-    if (srcId === rc.hoveredNodeId) continue; // drawn in the highlight pass
-    if (edgeKeys.has(`${tgtId}|${srcId}`)) {
-      // The reverse edge gets drawn instead: highlighted, or as the canonical (lower id) one.
-      if (tgtId === rc.hoveredNodeId || srcId > tgtId) continue;
-    }
-    drawEdge(rc, e, false);
+    if (e.type !== 'membership' && !touchesHovered(e)) drawEdge(rc, e, false);
   }
   for (const e of edges) {
-    if (e.type === 'membership') continue;
-    const srcId = typeof e.source === 'string' ? e.source : e.source.id;
-    if (srcId === rc.hoveredNodeId) drawEdge(rc, e, true);
+    if (e.type !== 'membership' && touchesHovered(e)) drawEdge(rc, e, true);
   }
 
   // Edge labels for highlighted edges
@@ -251,14 +242,18 @@ export function paintFrame(
     rc.ctx.textAlign = 'left';
     rc.ctx.textBaseline = 'middle';
     for (const e of edges) {
-      const srcId = typeof e.source === 'string' ? e.source : e.source.id;
-      if (srcId !== rc.hoveredNodeId) continue;
+      if (!touchesHovered(e)) continue;
       const src = e.source as SimulationNode;
       const tgt = e.target as SimulationNode;
       if (src.x === undefined || tgt.x === undefined) continue;
       const mx = ((src.x ?? 0) + (tgt.x ?? 0)) / 2;
       const my = ((src.y ?? 0) + (tgt.y ?? 0)) / 2;
-      const parts = rc.formatEdgeLabel(e);
+      // Label from the hovered node's side: flip the edge when it is the target.
+      const parts = rc.formatEdgeLabel(
+        endpointId(e.source) === rc.hoveredNodeId
+          ? e
+          : { ...e, source: e.target, target: e.source, type: e.inverseType ?? e.type, sourceLabel: e.targetLabel, targetLabel: e.sourceLabel },
+      );
       if (!parts.before && !parts.emphasis && !parts.after) continue;
 
       rc.ctx.font = normalFont;

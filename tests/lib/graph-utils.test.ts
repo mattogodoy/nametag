@@ -4,6 +4,8 @@ import {
   relationshipToGraphEdge,
   inverseRelationshipToGraphEdge,
   personToGraphNode,
+  mergeEdgePairs,
+  RelationshipLineType,
 } from '@/lib/graph-utils';
 
 describe('graph-utils', () => {
@@ -14,11 +16,11 @@ describe('graph-utils', () => {
         relationshipToUser: {
           label: 'Child',
           color: '#F59E0B',
-          lineType: 'SOLID',
+          lineType: 'SOLID' as RelationshipLineType,
           inverse: {
             label: 'Parent',
             color: '#F59E0B',
-            lineType: 'SOLID',
+            lineType: 'SOLID' as RelationshipLineType,
           },
         },
       };
@@ -48,7 +50,7 @@ describe('graph-utils', () => {
         relationshipToUser: {
           label: 'Relative',
           color: '#6366F1',
-          lineType: 'SOLID',
+          lineType: 'SOLID' as RelationshipLineType,
           inverse: null,
         },
       };
@@ -133,7 +135,7 @@ describe('graph-utils', () => {
         relationshipType: {
           label: 'Parent',
           color: '#F59E0B',
-          lineType: 'SOLID',
+          lineType: 'SOLID' as RelationshipLineType,
         },
       };
 
@@ -146,6 +148,29 @@ describe('graph-utils', () => {
         color: '#F59E0B',
         lineType: 'SOLID',
       });
+    });
+
+    it('should carry the type lineType and default a missing one to SOLID', () => {
+      const rel = (lineType: RelationshipLineType | null) => ({
+        personId: 'person-1',
+        relatedPersonId: 'person-2',
+        relationshipType: { label: 'Parent', color: '#F59E0B', lineType, inverse: { label: 'Child', color: '#F59E0B', lineType } },
+      });
+
+      expect(relationshipToGraphEdge(rel('DOTTED'))?.lineType).toBe('DOTTED');
+      expect(inverseRelationshipToGraphEdge(rel('DOTTED'))?.lineType).toBe('DOTTED');
+      expect(relationshipToGraphEdge(rel(null))?.lineType).toBe('SOLID');
+      expect(inverseRelationshipToGraphEdge(rel(null))?.lineType).toBe('SOLID');
+    });
+
+    it('should carry lineType on edges to the user, defaulting to SOLID', () => {
+      const person = (lineType: RelationshipLineType | null) => ({
+        id: 'person-1',
+        relationshipToUser: { label: 'Child', color: null, lineType, inverse: { label: 'Parent', color: null, lineType } },
+      });
+
+      expect(relationshipsWithUserToGraphEdges(person('DASHED'), 'user-1').map((e) => e.lineType)).toEqual(['DASHED', 'DASHED']);
+      expect(relationshipsWithUserToGraphEdges(person(null), 'user-1').map((e) => e.lineType)).toEqual(['SOLID', 'SOLID']);
     });
 
     it('should return undefined when relationshipType is null', () => {
@@ -169,11 +194,11 @@ describe('graph-utils', () => {
         relationshipType: {
           label: 'Parent',
           color: '#F59E0B',
-          lineType: 'SOLID',
+          lineType: 'SOLID' as RelationshipLineType,
           inverse: {
             label: 'Child',
             color: '#F59E0B',
-          lineType: 'SOLID',
+            lineType: 'SOLID' as RelationshipLineType,
           },
         },
       };
@@ -196,6 +221,7 @@ describe('graph-utils', () => {
         relationshipType: {
           label: 'Relative',
           color: '#6366F1',
+          lineType: 'SOLID' as RelationshipLineType,
           inverse: null,
         },
       };
@@ -221,6 +247,30 @@ describe('graph-utils', () => {
       const edge = inverseRelationshipToGraphEdge(relationship);
 
       expect(edge).toBeUndefined();
+    });
+  });
+
+  describe('mergeEdgePairs', () => {
+    const edge = (source: string, target: string, type: string) => ({
+      source, target, type, color: '#000', lineType: 'DASHED' as RelationshipLineType,
+    });
+
+    it('collapses each pair into exactly one edge, keeping both labels', () => {
+      const merged = mergeEdgePairs([
+        edge('a', 'b', 'father'),
+        edge('b', 'a', 'child'),
+        edge('b', 'a', 'child'),
+        edge('c', 'a', 'friend'),
+        edge('a', 'c', 'friend'),
+      ]);
+      expect(merged).toEqual([
+        { ...edge('a', 'b', 'father'), inverseType: 'child' },
+        { ...edge('c', 'a', 'friend'), inverseType: 'friend' },
+      ]);
+    });
+
+    it('leaves a one-directional edge without an inverse label', () => {
+      expect(mergeEdgePairs([edge('a', 'b', 'father')])).toEqual([edge('a', 'b', 'father')]);
     });
   });
 });

@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { formatGraphName, type NameDisplayFormat } from './nameUtils';
+export type RelationshipLineType = 'SOLID' | 'DASHED' | 'DOTTED';
 
 export interface GraphNode {
   id: string;
@@ -15,9 +16,28 @@ export interface GraphEdge {
   target: string;
   type: string;
   color: string;
-  lineType: string;
+  lineType: RelationshipLineType;
+  /** Relationship label read from the target's side (e.g. "child" when type is "father"). */
+  inverseType?: string;
   sourceLabel?: string;
   targetLabel?: string;
+}
+
+/**
+ * Collapses directed edges into one undirected edge per pair of nodes.
+ * The first edge seen for a pair keeps its direction, color and line type
+ * (a type and its inverse share both); the reverse edge only contributes its
+ * label as `inverseType`.
+ */
+export function mergeEdgePairs(edges: GraphEdge[]): GraphEdge[] {
+  const merged = new Map<string, GraphEdge>();
+  for (const e of edges) {
+    const key = [e.source, e.target].sort().join('|');
+    const existing = merged.get(key);
+    if (!existing) merged.set(key, { ...e });
+    else if (existing.source !== e.source && existing.inverseType === undefined) existing.inverseType = e.type;
+  }
+  return [...merged.values()];
 }
 
 type PersonId = Prisma.PersonGetPayload<{
