@@ -25,7 +25,7 @@ type PersonId = Prisma.PersonGetPayload<{
 }>;
 
 type RelationshipToUser = Prisma.RelationshipTypeGetPayload<{
-  select: { label: true; color: true, lineType: true };
+  select: { label: true; color: true; lineType: true };
 }>;
 
 type InverseRelationship = RelationshipToUser;
