@@ -13,6 +13,7 @@ interface RelationshipType {
   name: string;
   label: string;
   color: string | null;
+  lineType: string | null;
   inverseId: string | null;
   inverse?: {
     id: string;
@@ -40,6 +41,7 @@ export default function RelationshipTypeForm({
   const [formData, setFormData] = useState({
     label: relationshipType?.label || '',
     color: relationshipType?.color || getRandomColor(),
+    lineType: relationshipType?.lineType || 'SOLID',
   });
 
   // Track inverse relationship
@@ -278,6 +280,24 @@ export default function RelationshipTypeForm({
             </button>
           </div>
         </div>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-muted mb-2">
+          {t('lineType')}
+        </label>
+          <div className="flex items-center gap-2">
+            <select
+              id="lineType"
+              value={formData.lineType}
+              onChange={(e) => setFormData({ ...formData, lineType: e.target.value })}
+              className="w-full px-3 py-2 border border-border rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+            >
+              <option value="SOLID">{t('solid')}</option>
+              <option value="DASHED">{t('dashed')}</option>
+              <option value="DOTTED">{t('dotted')}</option>
+            </select>
+          </div>
       </div>
 
       <div className="flex justify-end space-x-4 pt-4">

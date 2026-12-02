@@ -51,8 +51,8 @@ describe('Relationship Types API', () => {
   describe('GET /api/relationship-types', () => {
     it('should return all relationship types', async () => {
       const types = [
-        { id: 'type-1', name: 'FRIEND', label: 'Friend', userId: 'user-123' },
-        { id: 'type-2', name: 'COLLEAGUE', label: 'Colleague', userId: 'user-123' },
+        { id: 'type-1', name: 'FRIEND', label: 'Friend', userId: 'user-123', lineType: 'SOLID' },
+        { id: 'type-2', name: 'COLLEAGUE', label: 'Colleague', userId: 'user-123', lineType: 'SOLID' },
       ];
       mocks.relationshipTypeFindMany.mockResolvedValue(types);
 
@@ -73,6 +73,7 @@ describe('Relationship Types API', () => {
         label: 'Mentor',
         color: '#FF0000',
         userId: 'user-123',
+        lineType: 'DOTTED',
       };
 
       mocks.relationshipTypeFindFirst.mockResolvedValue(null);
@@ -84,6 +85,7 @@ describe('Relationship Types API', () => {
           name: 'MENTOR',
           label: 'Mentor',
           color: '#FF0000',
+          lineType: 'DOTTED',
         }),
         headers: { 'content-type': 'application/json' },
       });
@@ -93,6 +95,41 @@ describe('Relationship Types API', () => {
 
       expect(response.status).toBe(201);
       expect(body.relationshipType).toEqual(newType);
+      expect(mocks.relationshipTypeCreate).toHaveBeenCalledWith(expect.objectContaining({
+        data: expect.objectContaining({ lineType: 'DOTTED' }),
+      }));
+    });
+
+    it('should fall back to default values if not specified', async () => {
+      const newType = {
+        id: 'new-type',
+        name: 'MENTOR',
+        label: 'Mentor',
+        color: '#FA0000',
+        userId: 'user-123',
+        lineType: 'SOLID',
+      };
+
+      mocks.relationshipTypeFindFirst.mockResolvedValue(null);
+      mocks.relationshipTypeCreate.mockResolvedValue(newType);
+
+      const request = new Request('http://localhost/api/relationship-types', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: 'MENTOR',
+          label: 'Mentor',
+        }),
+        headers: { 'content-type': 'application/json' },
+      });
+
+      const response = await POST(request);
+      const body = await response.json();
+
+      expect(response.status).toBe(201);
+      expect(body.relationshipType).toEqual(newType);
+      expect(mocks.relationshipTypeCreate).toHaveBeenCalledWith(expect.objectContaining({
+        data: expect.objectContaining({ lineType: 'SOLID' }),
+      }));
     });
 
     it('should create a symmetric relationship type (points to itself)', async () => {
@@ -101,6 +138,7 @@ describe('Relationship Types API', () => {
         name: 'FRIEND',
         label: 'Friend',
         color: '#10B981',
+        lineType: 'DASHED',
         userId: 'user-123',
       };
 
@@ -124,6 +162,7 @@ describe('Relationship Types API', () => {
           name: 'FRIEND',
           label: 'Friend',
           color: '#10B981',
+          lineType: 'DASHED',
           symmetric: true,
         }),
         headers: { 'content-type': 'application/json' },
@@ -174,6 +213,7 @@ describe('Relationship Types API', () => {
         id: 'parent-type',
         name: 'PARENT',
         label: 'Parent',
+        lineType: 'SOLID',
         userId: 'user-123',
         inverse: { id: 'child-type', name: 'CHILD', label: 'Child' },
       };
@@ -199,6 +239,7 @@ describe('Relationship Types API', () => {
           name: 'PARENT',
           label: 'Parent',
           inverseLabel: 'Child',
+          lineType: 'DASHED',
         }),
         headers: { 'content-type': 'application/json' },
       });
@@ -207,6 +248,10 @@ describe('Relationship Types API', () => {
 
       expect(response.status).toBe(201);
       expect(mocks.relationshipTypeCreate).toHaveBeenCalledTimes(2);
+      // The inverse shares the line type so both directions draw the same
+      for (const [arg] of mocks.relationshipTypeCreate.mock.calls) {
+        expect(arg.data.lineType).toBe('DASHED');
+      }
     });
   });
 
@@ -279,6 +324,55 @@ describe('Relationship Types API', () => {
 
       expect(response.status).toBe(200);
       expect(body.relationshipType.label).toBe('Best Friend');
+    });
+
+    it('should update lineType and propagate it to the inverse type', async () => {
+      const existing = { id: 'parent-type', name: 'PARENT', label: 'Parent', color: '#F59E0B', userId: 'user-123' };
+
+      mocks.relationshipTypeFindFirst
+        .mockResolvedValueOnce(existing) // Find existing
+        .mockResolvedValueOnce(null); // Check for duplicates
+      mocks.relationshipTypeUpdate.mockResolvedValue({ ...existing, lineType: 'DOTTED' });
+
+      const request = new Request('http://localhost/api/relationship-types/parent-type', {
+        method: 'PUT',
+        body: JSON.stringify({
+          name: 'PARENT',
+          label: 'Parent',
+          lineType: 'DOTTED',
+          inverseId: 'child-type',
+        }),
+        headers: { 'content-type': 'application/json' },
+      });
+      const context = { params: Promise.resolve({ id: 'parent-type' }) };
+
+      const response = await PUT(request, context);
+
+      expect(response.status).toBe(200);
+      expect(mocks.relationshipTypeUpdate).toHaveBeenCalledWith(expect.objectContaining({
+        where: { id: 'parent-type' },
+        data: expect.objectContaining({ lineType: 'DOTTED' }),
+      }));
+      expect(mocks.relationshipTypeUpdate).toHaveBeenCalledWith({
+        where: { id: 'child-type' },
+        data: expect.objectContaining({ lineType: 'DOTTED' }),
+      });
+    });
+
+    it('should reject an unknown lineType', async () => {
+      mocks.relationshipTypeFindFirst.mockResolvedValueOnce({ id: 'type-1', name: 'FRIEND', label: 'Friend', userId: 'user-123' });
+
+      const request = new Request('http://localhost/api/relationship-types/type-1', {
+        method: 'PUT',
+        body: JSON.stringify({ name: 'FRIEND', label: 'Friend', lineType: 'WAVY' }),
+        headers: { 'content-type': 'application/json' },
+      });
+      const context = { params: Promise.resolve({ id: 'type-1' }) };
+
+      const response = await PUT(request, context);
+
+      expect(response.status).toBe(400);
+      expect(mocks.relationshipTypeUpdate).not.toHaveBeenCalled();
     });
 
     it('should update to symmetric relationship type', async () => {

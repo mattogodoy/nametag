@@ -25,6 +25,7 @@ export default async function NewRelationshipTypePage() {
       name: true,
       label: true,
       color: true,
+      lineType: true,
       inverseId: true,
     },
     orderBy: { name: 'asc' },

@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { formatGraphName, type NameDisplayFormat } from './nameUtils';
+export type RelationshipLineType = 'SOLID' | 'DASHED' | 'DOTTED';
 
 export interface GraphNode {
   id: string;
@@ -15,8 +16,28 @@ export interface GraphEdge {
   target: string;
   type: string;
   color: string;
+  lineType: RelationshipLineType;
+  /** Relationship label read from the target's side (e.g. "child" when type is "father"). */
+  inverseType?: string;
   sourceLabel?: string;
   targetLabel?: string;
+}
+
+/**
+ * Collapses directed edges into one undirected edge per pair of nodes.
+ * The first edge seen for a pair keeps its direction, color and line type
+ * (a type and its inverse share both); the reverse edge only contributes its
+ * label as `inverseType`.
+ */
+export function mergeEdgePairs(edges: GraphEdge[]): GraphEdge[] {
+  const merged = new Map<string, GraphEdge>();
+  for (const e of edges) {
+    const key = [e.source, e.target].sort().join('|');
+    const existing = merged.get(key);
+    if (!existing) merged.set(key, { ...e });
+    else if (existing.source !== e.source && existing.inverseType === undefined) existing.inverseType = e.type;
+  }
+  return [...merged.values()];
 }
 
 type PersonId = Prisma.PersonGetPayload<{
@@ -24,7 +45,7 @@ type PersonId = Prisma.PersonGetPayload<{
 }>;
 
 type RelationshipToUser = Prisma.RelationshipTypeGetPayload<{
-  select: { label: true; color: true };
+  select: { label: true; color: true; lineType: true };
 }>;
 
 type InverseRelationship = RelationshipToUser;
@@ -53,6 +74,7 @@ export function relationshipsWithUserToGraphEdges(
       target: userId,
       type: person.relationshipToUser.label,
       color: person.relationshipToUser.color || '#9CA3AF',
+      lineType: person.relationshipToUser.lineType || 'SOLID',
     });
 
     // Add edge from user to person (your relationship to them)
@@ -64,6 +86,7 @@ export function relationshipsWithUserToGraphEdges(
       target: person.id,
       type: inverseType.label,
       color: inverseType.color || '#9CA3AF',
+      lineType: inverseType.lineType || 'SOLID',
     });
   }
   return edges;
@@ -73,7 +96,7 @@ type Relationship = Prisma.RelationshipGetPayload<{
   select: {
     personId: true;
     relatedPersonId: true;
-    relationshipType: { select: { label: true; color: true } };
+    relationshipType: { select: { label: true; color: true; lineType: true } };
   };
 }>;
 
@@ -92,6 +115,7 @@ export function relationshipToGraphEdge(
     target: relationship.relatedPersonId,
     type: relationship.relationshipType.label,
     color: relationship.relationshipType.color || '#999999',
+    lineType: relationship.relationshipType.lineType || 'SOLID',
   };
 }
 
@@ -123,6 +147,7 @@ export function inverseRelationshipToGraphEdge(
     target: relationship.personId,
     type: inverseType.label,
     color: inverseType.color || '#999999',
+    lineType: inverseType.lineType || 'SOLID',
   };
 }
 
