@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [0.69.0](https://github.com/mattogodoy/nametag/compare/v0.68.0...v0.69.0) (2026-12-02)
+
+
+### Features
+
+* add pt-BR translation ([#470](https://github.com/mattogodoy/nametag/issues/470)) ([0f8c574](https://github.com/mattogodoy/nametag/commit/0f8c574477acb1946489a2b31313f9d32fe51e23))
+* **carddav:** let users ignore discovered contacts ([#522](https://github.com/mattogodoy/nametag/issues/522)) ([258362f](https://github.com/mattogodoy/nametag/commit/258362fd4a89f2a3b0dd1e6bcf474f7173a0013a))
+* **people:** show "Create and add another" next to Create ([#519](https://github.com/mattogodoy/nametag/issues/519)) ([405a709](https://github.com/mattogodoy/nametag/commit/405a709cdb95d295121398ab9eb96d2fc8b6a593))
+
+
+### Bug Fixes
+
+* **dashboard:** keep today's dates in upcoming events after the reminder is sent ([#525](https://github.com/mattogodoy/nametag/issues/525)) ([8a47704](https://github.com/mattogodoy/nametag/commit/8a47704a36a134b2ae2d1ab71cec8715469e8dd9))
+* **dashboard:** match upcoming dates to the reminder schedule ([#526](https://github.com/mattogodoy/nametag/issues/526)) ([705f11a](https://github.com/mattogodoy/nametag/commit/705f11ae211d36326f8c11ab563d4d77f72399f3))
+* **reminders:** match email wording to the kind of date ([#518](https://github.com/mattogodoy/nametag/issues/518)) ([7651c49](https://github.com/mattogodoy/nametag/commit/7651c4978158e072521097e8627e2c7e9eff4ad7))
+
 ## [0.68.0](https://github.com/mattogodoy/nametag/compare/v0.67.0...v0.68.0) (2026-11-18)
 
 
