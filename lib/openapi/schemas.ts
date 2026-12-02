@@ -456,7 +456,7 @@ export function sharedSchemas(): Record<string, unknown> {
     },
     PersonCustomFieldValue: {
       type: 'object',
-      description: 'A typed value for a user-defined custom field template, attached to a person',
+      description: 'A typed value for a user-defined custom field template, attached to a person. A person has at most one value per template, except for SELECT templates with allowMultiple, which have one value per selected option.',
       properties: {
         id: { type: 'string', description: 'CUID identifier' },
         personId: { type: 'string', description: 'CUID identifier' },
