@@ -387,7 +387,7 @@ export const createRelationshipTypeSchema = z.object({
   label: z.string().min(1, 'Label is required').max(50)
     .describe('Display label'),
   color: hexColorSchema,
-  lineType: z.enum(['SOLID', 'DASHED', 'DOTTED'])
+  lineType: z.enum(['SOLID', 'DASHED', 'DOTTED']).default('SOLID')
     .describe('Line type for the relationship'),
   inverseId: z.string().nullable().optional()
     .describe('ID of existing inverse type'),
