@@ -75,9 +75,11 @@ describe('People Graph API Route', () => {
             relationshipType: {
               label: 'friend',
               color: '#00FF00',
+              lineType: 'SOLID',
               inverse: {
                 label: 'friend',
                 color: '#00FF00',
+                lineType: 'SOLID',
               },
             },
             relatedPerson: {
@@ -94,9 +96,11 @@ describe('People Graph API Route', () => {
                   relationshipType: {
                     label: 'friend',
                     color: '#00FF00',
+                    lineType: 'SOLID',
                     inverse: {
                       label: 'friend',
                       color: '#00FF00',
+                      lineType: 'SOLID',
                     },
                   },
                 },
@@ -123,6 +127,7 @@ describe('People Graph API Route', () => {
         target: 'person-2',
         type: 'friend',
         color: '#00FF00',
+        lineType: 'SOLID',
         sourceLabel: 'Alice Smith',
         targetLabel: 'Bob Johnson',
       });
@@ -131,6 +136,7 @@ describe('People Graph API Route', () => {
         target: 'person-1',
         type: 'friend',
         color: '#00FF00',
+        lineType: 'SOLID',
         sourceLabel: 'Bob Johnson',
         targetLabel: 'Alice Smith',
       });
@@ -155,9 +161,11 @@ describe('People Graph API Route', () => {
             relationshipType: {
               label: 'child',
               color: '#00FF00',
+              lineType: 'SOLID',
               inverse: {
                 label: 'parent',
                 color: '#0000FF',
+                lineType: 'SOLID',
               },
             },
             relatedPerson: {
@@ -174,9 +182,11 @@ describe('People Graph API Route', () => {
                   relationshipType: {
                     label: 'parent',
                     color: '#0000FF',
+                    lineType: 'SOLID',
                     inverse: {
                       label: 'child',
                       color: '#00FF00',
+                      lineType: 'SOLID',
                     },
                   },
                 },
@@ -186,9 +196,11 @@ describe('People Graph API Route', () => {
                   relationshipType: {
                     label: 'colleague',
                     color: '#FF0000',
+                    lineType: 'SOLID',
                     inverse: {
                       label: 'colleague',
                       color: '#FF0000',
+                      lineType: 'SOLID',
                     },
                   },
                 },
@@ -201,9 +213,11 @@ describe('People Graph API Route', () => {
             relationshipType: {
               label: 'friend',
               color: '#FFFF00',
+              lineType: 'SOLID',
               inverse: {
                 label: 'friend',
                 color: '#FFFF00',
+                lineType: 'SOLID',
               },
             },
             relatedPerson: {
@@ -220,9 +234,11 @@ describe('People Graph API Route', () => {
                   relationshipType: {
                     label: 'friend',
                     color: '#FFFF00',
+                    lineType: 'SOLID',
                     inverse: {
                       label: 'friend',
                       color: '#FFFF00',
+                      lineType: 'SOLID',
                     },
                   },
                 },
@@ -232,9 +248,11 @@ describe('People Graph API Route', () => {
                   relationshipType: {
                     label: 'colleague',
                     color: '#FF0000',
+                    lineType: 'SOLID',
                     inverse: {
                       label: 'colleague',
                       color: '#FF0000',
+                      lineType: 'SOLID',
                     },
                   },
                 },
@@ -264,6 +282,7 @@ describe('People Graph API Route', () => {
         target: 'person-3',
         type: 'colleague',
         color: '#FF0000',
+        lineType: 'SOLID',
         sourceLabel: 'Bob Johnson',
         targetLabel: 'Charlie Brown',
       });
@@ -273,6 +292,7 @@ describe('People Graph API Route', () => {
         target: 'person-2',
         type: 'colleague',
         color: '#FF0000',
+        lineType: 'SOLID',
         sourceLabel: 'Charlie Brown',
         targetLabel: 'Bob Johnson',
       });
@@ -297,6 +317,7 @@ describe('People Graph API Route', () => {
             relationshipType: {
               label: 'friend',
               color: '#00FF00',
+              lineType: 'SOLID',
               inverse: null,
             },
             relatedPerson: {
@@ -313,6 +334,7 @@ describe('People Graph API Route', () => {
                   relationshipType: {
                     label: 'acquaintance',
                     color: '#CCCCCC',
+                    lineType: 'SOLID',
                     inverse: null,
                   },
                 },
@@ -340,6 +362,7 @@ describe('People Graph API Route', () => {
         target: 'person-2',
         type: 'friend',
         color: '#00FF00',
+        lineType: 'SOLID',
         sourceLabel: 'Alice Smith',
         targetLabel: 'Bob Johnson',
       });
@@ -348,6 +371,7 @@ describe('People Graph API Route', () => {
         target: 'person-1',
         type: 'friend',
         color: '#00FF00',
+        lineType: 'SOLID',
         sourceLabel: 'Bob Johnson',
         targetLabel: 'Alice Smith',
       });
@@ -366,9 +390,11 @@ describe('People Graph API Route', () => {
         relationshipToUser: {
           label: 'family',
           color: '#FF0000',
+          lineType: 'SOLID',
           inverse: {
             label: 'family',
             color: '#FF0000',
+            lineType: 'SOLID',
           },
         },
         groups: [],
@@ -392,6 +418,7 @@ describe('People Graph API Route', () => {
         target: 'user-user123',
         type: 'family',
         color: '#FF0000',
+        lineType: 'SOLID',
         sourceLabel: 'Alice Smith',
         targetLabel: 'You',
       });
@@ -400,6 +427,7 @@ describe('People Graph API Route', () => {
         target: 'person-1',
         type: 'family',
         color: '#FF0000',
+        lineType: 'SOLID',
         sourceLabel: 'You',
         targetLabel: 'Alice Smith',
       });
@@ -418,6 +446,7 @@ describe('People Graph API Route', () => {
         relationshipToUser: {
           label: 'Relative',
           color: '#6366F1',
+          lineType: 'SOLID',
           inverse: null,
         },
         groups: [],
@@ -440,6 +469,7 @@ describe('People Graph API Route', () => {
         target: 'user-user123',
         type: 'Relative',
         color: '#6366F1',
+        lineType: 'SOLID',
         sourceLabel: 'Alice Smith',
         targetLabel: 'You',
       });
@@ -449,6 +479,7 @@ describe('People Graph API Route', () => {
         target: 'person-1',
         type: 'Relative',
         color: '#6366F1',
+        lineType: 'SOLID',
         sourceLabel: 'You',
         targetLabel: 'Alice Smith',
       });

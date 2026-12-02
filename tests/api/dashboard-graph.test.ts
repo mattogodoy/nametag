@@ -75,9 +75,11 @@ describe('Dashboard Graph API Route', () => {
             relationshipType: {
               label: 'friend',
               color: '#00FF00',
+              lineType: 'SOLID',
               inverse: {
                 label: 'friend',
                 color: '#00FF00',
+                lineType: 'SOLID',
               },
             },
           },
@@ -97,9 +99,11 @@ describe('Dashboard Graph API Route', () => {
             relationshipType: {
               label: 'friend',
               color: '#00FF00',
+              lineType: 'SOLID',
               inverse: {
                 label: 'friend',
                 color: '#00FF00',
+                lineType: 'SOLID',
               },
             },
           },
@@ -120,6 +124,7 @@ describe('Dashboard Graph API Route', () => {
       target: 'person-2',
       type: 'friend',
       color: '#00FF00',
+      lineType: 'SOLID',
       sourceLabel: 'Alice',
       targetLabel: 'Bob',
     });
@@ -128,6 +133,7 @@ describe('Dashboard Graph API Route', () => {
       target: 'person-1',
       type: 'friend',
       color: '#00FF00',
+      lineType: 'SOLID',
       sourceLabel: 'Bob',
       targetLabel: 'Alice',
     });
@@ -153,9 +159,11 @@ describe('Dashboard Graph API Route', () => {
             relationshipType: {
               label: 'friend',
               color: '#00FF00',
+              lineType: 'SOLID',
               inverse: {
                 label: 'friend',
                 color: '#00FF00',
+                lineType: 'SOLID',
               },
             },
           },
@@ -165,9 +173,11 @@ describe('Dashboard Graph API Route', () => {
             relationshipType: {
               label: 'family',
               color: '#FF0000',
+              lineType: 'SOLID',
               inverse: {
                 label: 'family',
                 color: '#FF0000',
+                lineType: 'SOLID',
               },
             },
           },
@@ -187,9 +197,11 @@ describe('Dashboard Graph API Route', () => {
             relationshipType: {
               label: 'friend',
               color: '#00FF00',
+              lineType: 'SOLID',
               inverse: {
                 label: 'friend',
                 color: '#00FF00',
+                lineType: 'SOLID',
               },
             },
           },
@@ -199,9 +211,11 @@ describe('Dashboard Graph API Route', () => {
             relationshipType: {
               label: 'colleague',
               color: '#0000FF',
+              lineType: 'SOLID',
               inverse: {
                 label: 'colleague',
                 color: '#0000FF',
+                lineType: 'SOLID',
               },
             },
           },
@@ -221,9 +235,11 @@ describe('Dashboard Graph API Route', () => {
             relationshipType: {
               label: 'family',
               color: '#FF0000',
+              lineType: 'SOLID',
               inverse: {
                 label: 'family',
                 color: '#FF0000',
+                lineType: 'SOLID',
               },
             },
           },
@@ -233,9 +249,11 @@ describe('Dashboard Graph API Route', () => {
             relationshipType: {
               label: 'colleague',
               color: '#0000FF',
+              lineType: 'SOLID',
               inverse: {
                 label: 'colleague',
                 color: '#0000FF',
+                lineType: 'SOLID',
               },
             },
           },
@@ -259,6 +277,7 @@ describe('Dashboard Graph API Route', () => {
       target: 'person-2',
       type: 'friend',
       color: '#00FF00',
+      lineType: 'SOLID',
       sourceLabel: 'Alice',
       targetLabel: 'Bob',
     });
@@ -267,6 +286,7 @@ describe('Dashboard Graph API Route', () => {
       target: 'person-1',
       type: 'friend',
       color: '#00FF00',
+      lineType: 'SOLID',
       sourceLabel: 'Bob',
       targetLabel: 'Alice',
     });
@@ -275,6 +295,7 @@ describe('Dashboard Graph API Route', () => {
       target: 'person-3',
       type: 'family',
       color: '#FF0000',
+      lineType: 'SOLID',
       sourceLabel: 'Alice',
       targetLabel: 'Charlie',
     });
@@ -283,6 +304,7 @@ describe('Dashboard Graph API Route', () => {
       target: 'person-1',
       type: 'family',
       color: '#FF0000',
+      lineType: 'SOLID',
       sourceLabel: 'Charlie',
       targetLabel: 'Alice',
     });
@@ -291,6 +313,7 @@ describe('Dashboard Graph API Route', () => {
       target: 'person-3',
       type: 'colleague',
       color: '#0000FF',
+      lineType: 'SOLID',
       sourceLabel: 'Bob',
       targetLabel: 'Charlie',
     });
@@ -299,6 +322,7 @@ describe('Dashboard Graph API Route', () => {
       target: 'person-2',
       type: 'colleague',
       color: '#0000FF',
+      lineType: 'SOLID',
       sourceLabel: 'Charlie',
       targetLabel: 'Bob',
     });

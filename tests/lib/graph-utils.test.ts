@@ -14,9 +14,11 @@ describe('graph-utils', () => {
         relationshipToUser: {
           label: 'Child',
           color: '#F59E0B',
+          lineType: 'SOLID',
           inverse: {
             label: 'Parent',
             color: '#F59E0B',
+            lineType: 'SOLID',
           },
         },
       };
@@ -29,12 +31,14 @@ describe('graph-utils', () => {
         target: 'user-1',
         type: 'Child',
         color: '#F59E0B',
+          lineType: 'SOLID',
       });
       expect(edges[1]).toEqual({
         source: 'user-1',
         target: 'person-1',
         type: 'Parent',
         color: '#F59E0B',
+        lineType: 'SOLID',
       });
     });
 
@@ -44,6 +48,7 @@ describe('graph-utils', () => {
         relationshipToUser: {
           label: 'Relative',
           color: '#6366F1',
+          lineType: 'SOLID',
           inverse: null,
         },
       };
@@ -56,12 +61,14 @@ describe('graph-utils', () => {
         target: 'user-1',
         type: 'Relative',
         color: '#6366F1',
+        lineType: 'SOLID',
       });
       expect(edges[1]).toEqual({
         source: 'user-1',
         target: 'person-1',
         type: 'Relative',
         color: '#6366F1',
+        lineType: 'SOLID',
       });
     });
 
@@ -126,6 +133,7 @@ describe('graph-utils', () => {
         relationshipType: {
           label: 'Parent',
           color: '#F59E0B',
+          lineType: 'SOLID',
         },
       };
 
@@ -136,6 +144,7 @@ describe('graph-utils', () => {
         target: 'person-2',
         type: 'Parent',
         color: '#F59E0B',
+        lineType: 'SOLID',
       });
     });
 
@@ -160,9 +169,11 @@ describe('graph-utils', () => {
         relationshipType: {
           label: 'Parent',
           color: '#F59E0B',
+          lineType: 'SOLID',
           inverse: {
             label: 'Child',
             color: '#F59E0B',
+          lineType: 'SOLID',
           },
         },
       };
@@ -174,6 +185,7 @@ describe('graph-utils', () => {
         target: 'person-1',
         type: 'Child',
         color: '#F59E0B',
+        lineType: 'SOLID',
       });
     });
 
@@ -195,6 +207,7 @@ describe('graph-utils', () => {
         target: 'person-1',
         type: 'Relative',
         color: '#6366F1',
+        lineType: 'SOLID',
       });
     });
 
