@@ -41,7 +41,7 @@ export default function RelationshipTypeForm({
   const [formData, setFormData] = useState({
     label: relationshipType?.label || '',
     color: relationshipType?.color || getRandomColor(),
-    lineType: relationshipType?.lineType || '',
+    lineType: relationshipType?.lineType || 'SOLID',
   });
 
   // Track inverse relationship
