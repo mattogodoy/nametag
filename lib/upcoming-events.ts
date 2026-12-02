@@ -168,6 +168,12 @@ export function getContactReminderDueDate(
   return dueDate;
 }
 
+function startOfLocalDay(date: Date): Date {
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
 export function getDaysUntil(date: Date, today: Date): number {
   const targetDate = new Date(date);
   targetDate.setHours(0, 0, 0, 0);
@@ -244,10 +250,17 @@ export async function getUpcomingEvents(userId: string): Promise<UpcomingEvent[]
     } else {
       const interval = importantDate.reminderInterval || 1;
       const intervalUnit = importantDate.reminderIntervalUnit || 'YEARS';
-      // Display follows the event's schedule, not reminder history. The
-      // day-of email stamps lastReminderSent, and passing it here would push
-      // an occurrence that is happening today on to the next cycle.
-      eventDate = getNextOccurrence(storedDate, today, interval, intervalUnit, null);
+      // Follow the same schedule the reminder engine uses, so the dashboard
+      // and the emails agree. lastReminderSent anchors that schedule for
+      // multi-year intervals with an unknown year and for DAYS/WEEKS/MONTHS.
+      // The one exception: the day-of reminder stamps lastReminderSent, which
+      // would push an occurrence that is happening today on to the next
+      // cycle. A reminder stamped today means today is the occurrence.
+      const lastSent = importantDate.lastReminderSent;
+      const sentToday = lastSent !== null && startOfLocalDay(lastSent).getTime() === today.getTime();
+      eventDate = sentToday
+        ? new Date(today)
+        : getNextOccurrence(storedDate, today, interval, intervalUnit, lastSent);
     }
 
     const daysUntil = getDaysUntil(eventDate, today);

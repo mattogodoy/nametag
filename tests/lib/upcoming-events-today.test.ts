@@ -20,12 +20,18 @@ vi.mock('@/lib/i18n-utils', () => ({
 vi.mock('@/lib/locale', () => ({ getUserLocale: () => Promise.resolve('en') }));
 
 import { getUpcomingEvents } from '@/lib/upcoming-events';
+import { shouldSendImportantDateReminder } from '@/lib/reminders/due-dates';
 
-function birthday(date: Date, lastReminderSent: Date | null) {
+function birthday(
+  date: Date,
+  lastReminderSent: Date | null,
+  reminderInterval = 1,
+  reminderIntervalUnit = 'YEARS',
+) {
   return {
     id: 'date-1', title: 'Birthday', type: 'BIRTHDAY', date,
     reminderEnabled: true, reminderType: 'RECURRING',
-    reminderInterval: 1, reminderIntervalUnit: 'YEARS', lastReminderSent,
+    reminderInterval, reminderIntervalUnit, lastReminderSent,
     person: { id: 'p1', name: 'John', surname: 'Doe', nickname: null, displayNameOverride: null, photo: null },
   };
 }
@@ -61,5 +67,29 @@ describe('birthday that is today', () => {
     ]);
     const events = await getUpcomingEvents('u1');
     expect(events.map((e) => e.daysUntil)).toEqual([0]);
+  });
+});
+
+describe('dashboard follows the reminder schedule', () => {
+  const today = new Date(2026, 11, 1);
+
+  it('every 2 years with an unknown year anchors on the last reminder', async () => {
+    // Last sent Dec 10 2025, so the next reminder is Dec 10 2027, not 2026.
+    const date = birthday(new Date(Date.UTC(1604, 11, 10)), new Date(2025, 11, 10, 8), 2, 'YEARS');
+    expect(shouldSendImportantDateReminder(date, new Date(2026, 11, 10))).toBe(false);
+    mocks.importantDateFindMany.mockResolvedValue([date]);
+    const events = await getUpcomingEvents('u1');
+    expect(events).toEqual([]);
+  });
+
+  it('DAYS interval counts from the last reminder, not the event date', async () => {
+    // Every 10 days. The date grid says Dec 1, but the last reminder went out
+    // Nov 23, so the reminder engine fires next on Dec 3.
+    const date = birthday(new Date(Date.UTC(2026, 10, 1)), new Date(2026, 10, 23, 8), 10, 'DAYS');
+    expect(shouldSendImportantDateReminder(date, today)).toBe(false);
+    expect(shouldSendImportantDateReminder(date, new Date(2026, 11, 3))).toBe(true);
+    mocks.importantDateFindMany.mockResolvedValue([date]);
+    const events = await getUpcomingEvents('u1');
+    expect(events.map((e) => e.daysUntil)).toEqual([2]);
   });
 });
