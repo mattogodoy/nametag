@@ -997,6 +997,8 @@ model CustomFieldTemplate {
   options   String[]        @default([])
   // Only meaningful for SELECT: lets a person hold several of the options
   allowMultiple Boolean     @default(false)
+  // SELECT options pre-selected when a new person is created
+  defaultOptions String[]   @default([])
   order     Int             @default(0)
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt

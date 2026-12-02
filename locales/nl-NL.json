@@ -909,6 +909,8 @@
       "optionPlaceholder": "Optie",
       "addOption": "Optie toevoegen",
       "allowMultipleLabel": "Meerdere toestaan",
+      "makeDefault": "Als standaard",
+      "defaultOption": "Standaard",
       "removeOption": "Verwijderen",
       "saveButton": "Opslaan",
       "savingButton": "Opslaan...",

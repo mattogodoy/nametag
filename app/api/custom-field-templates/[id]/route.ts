@@ -6,6 +6,7 @@ import { apiError } from '@/lib/api-errors';
 import { apiResponse, handleApiError, parseRequestBody, withAuth } from '@/lib/api-utils';
 import { sanitizeName } from '@/lib/sanitize';
 import { withPeopleCounts } from '@/lib/customFields/persistence';
+import { normalizeDefaultOptions } from '@/lib/customFields/defaults';
 
 /**
  * Detects an unambiguous option rename by set-difference.
@@ -70,7 +71,7 @@ export const PUT = withAuth(async (request, session, context) => {
       return validation.response;
     }
 
-    const { name, options, allowMultiple } = validation.data;
+    const { name, options, allowMultiple, defaultOptions } = validation.data;
 
     // Load existing template
     const existing = await prisma.customFieldTemplate.findFirst({
@@ -86,7 +87,7 @@ export const PUT = withAuth(async (request, session, context) => {
     }
 
     // Build update data (slug is immutable — never updated)
-    const updateData: { name?: string; options?: string[]; allowMultiple?: boolean } = {};
+    const updateData: { name?: string; options?: string[]; allowMultiple?: boolean; defaultOptions?: string[] } = {};
     if (name !== undefined) {
       updateData.name = sanitizeName(name) || name;
     }
@@ -118,9 +119,20 @@ export const PUT = withAuth(async (request, session, context) => {
         ? detectOptionRename(existing.options, options)
         : null;
 
+    // Keep defaults in step with the options: follow a rename, drop removed options,
+    // and keep a single default when multi-select is off.
+    if (existing.type === 'SELECT' && (options !== undefined || allowMultiple !== undefined || defaultOptions !== undefined)) {
+      const base = defaultOptions ?? existing.defaultOptions.map((d) => (d === rename?.from ? rename.to : d));
+      updateData.defaultOptions = normalizeDefaultOptions(
+        base,
+        options ?? existing.options,
+        updateData.allowMultiple ?? existing.allowMultiple
+      );
+    }
+
     let template: Awaited<ReturnType<typeof prisma.customFieldTemplate.update<{
       where: { id: string };
-      data: { name?: string; options?: string[]; allowMultiple?: boolean };
+      data: { name?: string; options?: string[]; allowMultiple?: boolean; defaultOptions?: string[] };
       include: { _count: { select: { values: true } } };
     }>>>;
 

@@ -26,6 +26,8 @@ Nametag supports four field types:
 
 When you create a Select field, you'll also define the list of allowed options. Check **Allow multiple** if a person can have several of them at once (for example, a list of hobbies or dietary restrictions). Single Select fields show a dropdown on the person's edit page; multiple-choice fields show a checkbox for each option.
 
+Click **Make default** next to an option to have it selected automatically when you add a new person. A single Select field can have one default option; a field that allows multiple values can have several. Click the option's **Default** button again to clear it. Defaults only prefill the form for new people: existing people are not changed, and people created through the API, imports or CardDAV sync don't get them.
+
 A field's type can't be changed after creation, since existing values on people already depend on it, but the name, options and **Allow multiple** setting can still be edited. You can turn **Allow multiple** off again only when nobody has more than one option selected for that field.
 
 ## Reordering templates

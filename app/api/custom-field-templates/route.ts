@@ -7,6 +7,7 @@ import { sanitizeName } from '@/lib/sanitize';
 import { canCreateResource } from '@/lib/billing';
 import { deriveSlug } from '@/lib/customFields/slug';
 import { withPeopleCounts } from '@/lib/customFields/persistence';
+import { normalizeDefaultOptions } from '@/lib/customFields/defaults';
 
 // GET /api/custom-field-templates - List all custom field templates for the current user
 export const GET = withAuth(async (_request, session) => {
@@ -51,7 +52,7 @@ export const POST = withAuth(async (request, session) => {
       return validation.response;
     }
 
-    const { name, type, options, allowMultiple } = validation.data;
+    const { name, type, options, allowMultiple, defaultOptions } = validation.data;
 
     // Sanitize the name
     const sanitizedName = sanitizeName(name) || name;
@@ -78,6 +79,10 @@ export const POST = withAuth(async (request, session) => {
         type,
         options: options ?? [],
         allowMultiple: type === 'SELECT' && (allowMultiple ?? false),
+        defaultOptions:
+          type === 'SELECT'
+            ? normalizeDefaultOptions(defaultOptions ?? [], options ?? [], allowMultiple ?? false)
+            : [],
         order,
       },
       include: {

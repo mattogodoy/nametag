@@ -909,6 +909,8 @@
       "optionPlaceholder": "Вариант",
       "addOption": "Добавить вариант",
       "allowMultipleLabel": "Разрешить несколько",
+      "makeDefault": "Сделать по умолчанию",
+      "defaultOption": "По умолчанию",
       "removeOption": "Удалить",
       "saveButton": "Сохранить",
       "savingButton": "Сохранение...",

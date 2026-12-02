@@ -148,6 +148,7 @@ export function sharedSchemas(): Record<string, unknown> {
         type: { type: 'string', enum: ['TEXT', 'NUMBER', 'BOOLEAN', 'SELECT'] },
         options: { type: 'array', items: { type: 'string' }, description: 'Only meaningful when type=SELECT' },
         allowMultiple: { type: 'boolean', description: 'Only meaningful when type=SELECT. When true, a person can hold several options, stored as one PersonCustomFieldValue per option.' },
+        defaultOptions: { type: 'array', items: { type: 'string' }, description: 'Only meaningful when type=SELECT. Options pre-selected when a new person is created in the web app. At most one unless allowMultiple is true; values that are not in options are dropped.' },
         order: { type: 'integer', description: 'Display order' },
         createdAt: { type: 'string', format: 'date-time' },
         updatedAt: { type: 'string', format: 'date-time' },
@@ -159,7 +160,7 @@ export function sharedSchemas(): Record<string, unknown> {
           },
         },
       },
-      required: ['id', 'userId', 'name', 'slug', 'type', 'options', 'allowMultiple', 'order'],
+      required: ['id', 'userId', 'name', 'slug', 'type', 'options', 'allowMultiple', 'defaultOptions', 'order'],
     },
     Group: {
       type: 'object',

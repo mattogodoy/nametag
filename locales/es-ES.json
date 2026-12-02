@@ -909,6 +909,8 @@
       "optionPlaceholder": "Opción",
       "addOption": "Añadir opción",
       "allowMultipleLabel": "Permitir varias",
+      "makeDefault": "Usar por defecto",
+      "defaultOption": "Por defecto",
       "removeOption": "Eliminar",
       "saveButton": "Guardar",
       "savingButton": "Guardando...",

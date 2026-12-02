@@ -909,6 +909,8 @@
       "optionPlaceholder": "Alternativ",
       "addOption": "Legg til alternativ",
       "allowMultipleLabel": "Tillat flere",
+      "makeDefault": "Gjør til standard",
+      "defaultOption": "Standard",
       "removeOption": "Fjern",
       "saveButton": "Lagre",
       "savingButton": "Lagrer...",

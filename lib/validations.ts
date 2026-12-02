@@ -153,6 +153,7 @@ export const customFieldTemplateCreateSchema = z
     type: customFieldTypeSchema,
     options: z.array(optionSchema).max(50, 'Up to 50 options').optional(),
     allowMultiple: z.boolean().optional(),
+    defaultOptions: z.array(optionSchema).max(50).optional(),
   })
   .refine(
     (val) => val.type !== 'SELECT' || (val.options && val.options.length > 0),
@@ -164,6 +165,7 @@ export const customFieldTemplateUpdateSchema = z
     name: z.string().trim().min(1).max(60).optional(),
     options: z.array(optionSchema).max(50).optional(),
     allowMultiple: z.boolean().optional(),
+    defaultOptions: z.array(optionSchema).max(50).optional(),
   })
   .refine((val) => Object.keys(val).length > 0, {
     message: 'At least one field must be provided',
@@ -609,6 +611,7 @@ export const importDataSchema = z.object({
     type: z.enum(['TEXT', 'NUMBER', 'BOOLEAN', 'SELECT']),
     options: z.array(z.string()).optional(),
     allowMultiple: z.boolean().optional(),
+    defaultOptions: z.array(z.string()).optional(),
     order: z.number().optional(),
   })).optional(),
 });

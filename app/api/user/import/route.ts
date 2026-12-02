@@ -6,6 +6,7 @@ import { canCreateResource, getUserUsage } from '@/lib/billing';
 import { isSaasMode } from '@/lib/features';
 import { formatCanonicalName } from '@/lib/nameUtils';
 import { validateRawValue } from '@/lib/customFields/values';
+import { normalizeDefaultOptions } from '@/lib/customFields/defaults';
 import type { CustomFieldType, ReminderIntervalUnit } from '@prisma/client';
 
 import { z } from 'zod';
@@ -247,6 +248,7 @@ export const POST = withAuth(async (request, session) => {
             type: tpl.type,
             options,
             allowMultiple,
+            defaultOptions: tpl.type === 'SELECT' ? normalizeDefaultOptions(tpl.defaultOptions ?? [], options, allowMultiple) : [],
             order: tpl.order ?? 0,
           },
           select: { id: true },

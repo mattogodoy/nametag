@@ -909,6 +909,8 @@
       "optionPlaceholder": "Option",
       "addOption": "Option hinzufügen",
       "allowMultipleLabel": "Mehrfachauswahl erlauben",
+      "makeDefault": "Als Standard",
+      "defaultOption": "Standard",
       "removeOption": "Entfernen",
       "saveButton": "Speichern",
       "savingButton": "Wird gespeichert...",

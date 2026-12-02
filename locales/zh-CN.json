@@ -909,6 +909,8 @@
       "optionPlaceholder": "选项",
       "addOption": "添加选项",
       "allowMultipleLabel": "允许多选",
+      "makeDefault": "设为默认",
+      "defaultOption": "默认",
       "removeOption": "删除",
       "saveButton": "保存",
       "savingButton": "保存中...",

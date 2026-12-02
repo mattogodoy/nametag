@@ -909,6 +909,8 @@
       "optionPlaceholder": "Opcja",
       "addOption": "Dodaj opcję",
       "allowMultipleLabel": "Zezwalaj na wiele",
+      "makeDefault": "Ustaw domyślnie",
+      "defaultOption": "Domyślna",
       "removeOption": "Usuń",
       "saveButton": "Zapisz",
       "savingButton": "Zapisywanie...",
