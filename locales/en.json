@@ -1720,7 +1720,6 @@
       "inversePlaceholder": "Search existing or type to create new...",
       "color": "Color",
       "customColor": "Or choose a custom color:",
-      "generateRandomColor": "Generate a random color",
       "lineType": "Line Type",
       "solid": "Solid",
       "dashed": "Dashed",
