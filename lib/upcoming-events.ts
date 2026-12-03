@@ -213,6 +213,7 @@ export async function getUpcomingEvents(userId: string): Promise<UpcomingEvent[]
         userId,
         contactReminderEnabled: true,
         deletedAt: null,
+        linkedAsSelfBy: { none: {} },
       },
       select: {
         id: true,
