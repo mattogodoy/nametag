@@ -99,6 +99,20 @@ vi.mock('../../lib/prisma', () => ({
   },
 }));
 
+vi.mock('../../lib/services/user-relationship', () => ({
+  setUserRelationship: vi.fn(() => Promise.resolve()),
+  getDerivedRelationshipToUserId: vi.fn(() => Promise.resolve(null)),
+  attachDerivedRelationshipToUser: vi.fn(() => Promise.resolve()),
+}));
+
+vi.mock('../../lib/services/self-person', () => ({
+  getSelfPersonId: vi.fn(() => Promise.resolve(null)),
+  setSelfPersonId: vi.fn(() => Promise.resolve()),
+  ensureSelfPersonId: vi.fn(() => Promise.resolve(null)),
+  userNodeId: vi.fn((userId: string, selfPersonId: string | null) => selfPersonId ?? `user-${userId}`),
+  personNameSelect: {},
+}));
+
 // Mock auth
 vi.mock('../../lib/auth', () => ({
   auth: vi.fn(() =>

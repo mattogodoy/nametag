@@ -3,6 +3,7 @@ import { apiResponse, handleApiError, parseRequestBody, withAuth } from '@/lib/a
 import { validateRequest, bulkActionSchema } from '@/lib/validations';
 import { deleteFromCardDav as deleteContactFromCardDav } from '@/lib/carddav/delete-contact';
 import { batchSyncPersonsToCardDav } from '@/lib/carddav/group-sync';
+import { setUserRelationship } from '@/lib/services/user-relationship';
 import { createModuleLogger } from '@/lib/logger';
 
 const log = createModuleLogger('people-bulk');
@@ -156,12 +157,14 @@ export const POST = withAuth(async (request, session) => {
         const ids = await resolvePersonIds(data.personIds, data.selectAll, session.user.id);
         if (ids.length === 0) return apiResponse.ok({ success: true, affectedCount: 0 });
 
-        const result = await prisma.person.updateMany({
-          where: { id: { in: ids }, userId: session.user.id },
-          data: { relationshipToUserId: data.relationshipTypeId },
-        });
+        // Relationships to the user are Relationship rows with the
+        // self person (issue #71); the legacy column is never written,
+        // so each person is converted individually.
+        for (const personId of ids) {
+          await setUserRelationship(session.user.id, personId, data.relationshipTypeId);
+        }
 
-        return apiResponse.ok({ success: true, affectedCount: result.count });
+        return apiResponse.ok({ success: true, affectedCount: ids.length });
       }
     }
   } catch (error) {

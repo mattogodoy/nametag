@@ -55,6 +55,14 @@ vi.mock('@/lib/prisma', () => ({
   },
 }));
 
+// Mock the user-relationship conversion (issue #71): derived values are
+// covered by the service tests; here they are inert.
+vi.mock('@/lib/services/user-relationship', () => ({
+  setUserRelationship: vi.fn(() => Promise.resolve()),
+  getDerivedRelationshipToUserId: vi.fn(() => Promise.resolve(null)),
+  attachDerivedRelationshipToUser: vi.fn(() => Promise.resolve()),
+}));
+
 // Mock billing module
 vi.mock('@/lib/billing', () => ({
   canCreateResource: mocks.canCreateResource,

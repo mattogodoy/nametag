@@ -92,6 +92,7 @@ const defaultTranslations: React.ComponentProps<typeof PeopleListClient>['transl
   lastContact: 'Last Contact',
   actions: 'Actions',
   indirect: 'Indirect',
+  you: 'You',
   orphanWarning: 'This person has no relationships',
   showing: 'Showing people',
   page: 'Page',
@@ -158,6 +159,28 @@ describe('PeopleListClient', () => {
 
       expect(screen.getByText('Alice')).toBeInTheDocument();
       expect(screen.getByText('Bob')).toBeInTheDocument();
+    });
+
+    it('badges the self person as You and nobody else', () => {
+      render(
+        <Wrapper>
+          <PeopleListClient
+            {...defaultProps({
+              people: [
+                makePerson({ id: 'p-1', name: 'Alice', surname: 'Smith' }),
+                makePerson({ id: 'p-2', name: 'Bob', surname: 'Jones' }),
+              ],
+              totalCount: 2,
+              selfPersonId: 'p-2',
+            })}
+          />
+        </Wrapper>
+      );
+
+      // Each row renders its name cell twice (mobile and desktop
+      // layouts), so the self person carries the badge twice and the
+      // other person not at all.
+      expect(screen.getAllByText('You')).toHaveLength(2);
     });
 
     describe('last contact across timezones', () => {

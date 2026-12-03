@@ -1,5 +1,6 @@
 import {
   updateProfileSchema, updatePasswordSchema,
+  setSelfPersonSchema, createSelfPersonSchema,
   updateThemeSchema, updateDateFormatSchema, updateNameOrderSchema,
   updateNameDisplayFormatSchema, updateGraphDisplaySchema,
   updateGeocodingSchema,
@@ -91,6 +92,58 @@ export function userPaths(): Record<string, Record<string, unknown>> {
           '400': ref400(),
           '401': ref401(),
           '409': resp('Email already in use (code email_in_use)'),
+        },
+      },
+    },
+    '/api/user/self-person': {
+      get: {
+        tags: ['User Settings'],
+        summary: 'Get the linked self person',
+        description: 'Returns the Person linked as the authenticated user ("me"), if any, plus every person that could be linked. The link is explicit: it is set through this endpoint, in Settings, or by the data migration that converted relationshipToUserId values into Relationship rows. It is never guessed from relationship data at read time.',
+        security: sessionOrToken(),
+        responses: {
+          '200': jsonResponse('Self person link', {
+            type: 'object',
+            properties: {
+              selfPersonId: { type: ['string', 'null'] },
+              selfPerson: { oneOf: [{ $ref: '#/components/schemas/PersonSummary' }, { type: 'null' }] },
+              people: { type: 'array', items: { $ref: '#/components/schemas/PersonSummary' } },
+            },
+          }),
+          '401': ref401(),
+        },
+      },
+      put: {
+        tags: ['User Settings'],
+        summary: 'Link or unlink the self person',
+        description: 'Links an existing person as the authenticated user, or unlinks it when personId is null. The person must belong to the user and must not be deleted. Linking clears the person\'s own relationship to the user: any relationship rows between them and the previously linked self person are removed, because a person cannot be related to themself.',
+        security: sessionOrToken(),
+        requestBody: zodBody(setSelfPersonSchema),
+        responses: {
+          '200': jsonResponse('Self person link updated', {
+            type: 'object',
+            properties: { selfPersonId: { type: ['string', 'null'] } },
+          }),
+          '400': resp("The person cannot be linked (code: 'invalid_person_ids')"),
+          '401': ref401(),
+        },
+      },
+      post: {
+        tags: ['User Settings'],
+        summary: 'Create a person for yourself and link it',
+        description: 'Creates a new person from the given name and links it as the authenticated user. Runs on an explicit request; a self person is otherwise created on demand only by write paths that need one to store a relationship to the user.',
+        security: sessionOrToken(),
+        requestBody: zodBody(createSelfPersonSchema),
+        responses: {
+          '201': jsonResponse('Self person created and linked', {
+            type: 'object',
+            properties: {
+              selfPersonId: { type: 'string' },
+              person: { $ref: '#/components/schemas/Person' },
+            },
+          }),
+          '400': ref400(),
+          '401': ref401(),
         },
       },
     },

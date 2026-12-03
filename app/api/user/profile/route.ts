@@ -28,6 +28,7 @@ const PUBLIC_PROFILE_FIELDS = {
   nameOrder: true,
   nameDisplayFormat: true,
   emailVerified: true,
+  selfPersonId: true,
   createdAt: true,
   updatedAt: true,
 } as const;

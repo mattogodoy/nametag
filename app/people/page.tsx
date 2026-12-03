@@ -11,6 +11,8 @@ import { canCreateResource } from '@/lib/billing/subscription';
 import { getTranslations } from 'next-intl/server';
 import PeopleListClient from '@/components/PeopleListClient';
 import { getUserDisplayPreferences } from '@/lib/user-preferences';
+import { getSelfPersonId } from '@/lib/services/self-person';
+import { attachDerivedRelationshipToUser } from '@/lib/services/user-relationship';
 
 const ITEMS_PER_PAGE = 50;
 
@@ -61,7 +63,12 @@ export default async function PeoplePage({
     userId: string;
     deletedAt: null;
     groups?: { none: Record<string, never> } | { some: { groupId: string } };
-    relationshipToUserId?: string | null;
+    relationshipsFrom?: {
+      none: { relatedPersonId: string; deletedAt: null };
+    } | {
+      some: { relatedPersonId: string; relationshipTypeId: string; deletedAt: null };
+    };
+    id?: { in: string[] };
     customFieldValues?: {
       some: {
         value: { equals: string; mode: 'insensitive' };
@@ -79,10 +86,31 @@ export default async function PeoplePage({
     peopleWhere.groups = { some: { groupId: groupFilter } };
   }
 
+  // Relationships to the user are Relationship rows with the self
+  // person (issue #71), so the filter matches on those rows. With no
+  // self person linked, nobody has a relationship to the user: the
+  // "indirect" filter matches everyone and a type filter matches no
+  // one.
+  const selfPersonId = await getSelfPersonId(session.user.id);
+
   if (relationshipFilter === 'none') {
-    peopleWhere.relationshipToUserId = null;
+    if (selfPersonId) {
+      peopleWhere.relationshipsFrom = {
+        none: { relatedPersonId: selfPersonId, deletedAt: null },
+      };
+    }
   } else if (relationshipFilter) {
-    peopleWhere.relationshipToUserId = relationshipFilter;
+    if (selfPersonId) {
+      peopleWhere.relationshipsFrom = {
+        some: {
+          relatedPersonId: selfPersonId,
+          relationshipTypeId: relationshipFilter,
+          deletedAt: null,
+        },
+      };
+    } else {
+      peopleWhere.id = { in: [] };
+    }
   }
 
   if (cfFilter) {
@@ -139,8 +167,20 @@ export default async function PeoplePage({
     }),
   ]);
 
-  // Sort the people based on sortBy and order
+  // Derive each person's relationship to the user from the stored
+  // relationship rows with the self person (issue #71), for the
+  // relationship sort and the list's relationship column.
+  await attachDerivedRelationshipToUser(session.user.id, allPeople);
+
+  // Sort the people based on sortBy and order. The self person is
+  // pinned to the top of the list whatever the sort, so the account
+  // owner's own contact is always easy to find (issue #71).
   const sortedPeople = [...allPeople].sort((a, b) => {
+    if (selfPersonId) {
+      if (a.id === selfPersonId && b.id !== selfPersonId) return -1;
+      if (b.id === selfPersonId && a.id !== selfPersonId) return 1;
+    }
+
     let primaryComparison = 0;
 
     switch (sortBy) {
@@ -261,6 +301,7 @@ export default async function PeoplePage({
             <>
               <PeopleListClient
                 people={people}
+                selfPersonId={selfPersonId}
                 totalCount={totalCount}
                 currentPage={currentPage}
                 totalPages={totalPages}
@@ -284,6 +325,7 @@ export default async function PeoplePage({
                   lastContact: t('lastContact'),
                   actions: t('actions'),
                   indirect: t('indirect'),
+                  you: t('you'),
                   orphanWarning: t('orphanWarning'),
                   showing: t('showing', { start: totalCount === 0 ? 0 : skip + 1, end: Math.min(skip + ITEMS_PER_PAGE, totalCount), total: totalCount }),
                   page: t('page'),

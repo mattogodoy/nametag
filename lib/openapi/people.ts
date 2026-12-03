@@ -371,6 +371,68 @@ export function peoplePaths(): Record<string, Record<string, unknown>> {
         },
       },
     },
+    '/api/people/{id}/path': {
+      get: {
+        tags: ['People'],
+        summary: 'Find the shortest relationship path to another person',
+        description: 'Returns the shortest chain of relationships between the person and the person given by targetId, computed over the unified relationship network (stored person-to-person rows plus relationships to the user), so the path may pass through the node representing the user. Each step carries the relationship label in the direction of travel, using the inverse label when a step runs against a stored relationship\'s direction. path is null when no connection exists. Deleted people are never path nodes.',
+        security: sessionOrToken(),
+        parameters: [
+          pathParam('id', 'Person ID'),
+          {
+            name: 'targetId',
+            in: 'query',
+            required: true,
+            schema: { type: 'string' },
+            description: 'ID of the person to find a path to',
+          },
+        ],
+        responses: {
+          '200': jsonResponse('Shortest relationship path, or null when there is none', {
+            type: 'object',
+            properties: {
+              source: { type: 'object', properties: { id: { type: 'string' } } },
+              target: { type: 'object', properties: { id: { type: 'string' } } },
+              path: {
+                oneOf: [
+                  {
+                    type: 'object',
+                    properties: {
+                      length: { type: 'integer', description: 'Number of steps (edges) in the path' },
+                      nodes: {
+                        type: 'array',
+                        items: {
+                          type: 'object',
+                          properties: {
+                            id: { type: 'string' },
+                            label: { type: 'string' },
+                          },
+                        },
+                      },
+                      steps: {
+                        type: 'array',
+                        items: {
+                          type: 'object',
+                          properties: {
+                            from: { type: 'object', properties: { id: { type: 'string' }, label: { type: 'string' } } },
+                            to: { type: 'object', properties: { id: { type: 'string' }, label: { type: 'string' } } },
+                            label: { type: 'string', description: 'Relationship label in the direction of travel' },
+                          },
+                        },
+                      },
+                    },
+                  },
+                  { type: 'null' },
+                ],
+              },
+            },
+          }),
+          '400': resp("Missing targetId (code: 'invalid_query')"),
+          '401': ref401(),
+          '404': ref404(),
+        },
+      },
+    },
 
     // Duplicates & Merge
     '/api/people/duplicates': {

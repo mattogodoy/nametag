@@ -15,11 +15,17 @@ const mocks = vi.hoisted(() => ({
   relationshipCreate: vi.fn(),
   importantDateCount: vi.fn(),
   cardDavMappingDeleteMany: vi.fn(),
+  setUserRelationship: vi.fn(() => Promise.resolve()),
+  getSelfPersonId: vi.fn(() => Promise.resolve(null)),
 }));
 
 // Mock Prisma
 vi.mock('../../lib/prisma', () => ({
   prisma: {
+    user: {
+      findUnique: vi.fn(() => Promise.resolve(null)),
+      updateMany: vi.fn(() => Promise.resolve({ count: 0 })),
+    },
     person: {
       findUnique: mocks.personFindUnique,
       findMany: mocks.personFindMany,
@@ -44,6 +50,23 @@ vi.mock('../../lib/prisma', () => ({
       deleteMany: mocks.cardDavMappingDeleteMany,
     },
   },
+}));
+
+// Mock the user-relationship conversion and self-person lookup: the
+// people routes derive relationshipToUser from stored rows (issue #71),
+// which is covered by the service tests; here they are inert.
+vi.mock('../../lib/services/user-relationship', () => ({
+  setUserRelationship: mocks.setUserRelationship,
+  getDerivedRelationshipToUserId: vi.fn(() => Promise.resolve(null)),
+  attachDerivedRelationshipToUser: vi.fn(() => Promise.resolve()),
+}));
+
+vi.mock('../../lib/services/self-person', () => ({
+  getSelfPersonId: mocks.getSelfPersonId,
+  setSelfPersonId: vi.fn(() => Promise.resolve()),
+  ensureSelfPersonId: vi.fn(() => Promise.resolve(null)),
+  userNodeId: vi.fn((userId: string, selfPersonId: string | null) => selfPersonId ?? `user-${userId}`),
+  personNameSelect: {},
 }));
 
 // Mock auth
@@ -470,10 +493,14 @@ describe('People API', () => {
       await PUT(request, context);
 
       const updateCall = mocks.personUpdate.mock.calls[0][0];
-      // Only relationshipToUser should be in the update data
-      expect(updateCall.data).toEqual({
-        relationshipToUser: { connect: { id: 'rel-type-1' } },
-      });
+      // The relationship is converted to rows with the self person
+      // (issue #71), so no field is written to the person record itself
+      expect(updateCall.data).toEqual({});
+      expect(mocks.setUserRelationship).toHaveBeenCalledWith(
+        'user-123',
+        'person-1',
+        'rel-type-1',
+      );
       // None of the other fields should be present
       expect(updateCall.data).not.toHaveProperty('name');
       expect(updateCall.data).not.toHaveProperty('surname');

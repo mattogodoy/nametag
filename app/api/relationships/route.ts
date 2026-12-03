@@ -4,6 +4,11 @@ import { apiResponse, handleApiError, parseRequestBody, withAuth } from '@/lib/a
 import { apiError } from '@/lib/api-errors';
 
 // GET /api/relationships - List all relationships for the current user
+//
+// Only stored Relationship rows are returned, with real person ids on
+// both ends (issue #71): relationships to the user are ordinary rows
+// between a person and the user's self person, so a single query
+// returns every relationship in the network.
 export const GET = withAuth(async (_request, session) => {
   try {
     const relationships = await prisma.relationship.findMany({
