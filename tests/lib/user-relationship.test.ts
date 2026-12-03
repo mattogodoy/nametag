@@ -10,10 +10,13 @@ const mocks = vi.hoisted(() => ({
   relationshipCreate: vi.fn(),
   relationshipUpdateMany: vi.fn(),
   relationshipTypeFindFirst: vi.fn(),
+  queryRaw: vi.fn(),
+  transaction: vi.fn(),
+  db: null as unknown,
 }));
 
-vi.mock('@/lib/prisma', () => ({
-  prisma: {
+vi.mock('@/lib/prisma', () => {
+  const db = {
     user: { findUnique: mocks.userFindUnique, update: mocks.userUpdate },
     person: { findFirst: mocks.personFindFirst, create: mocks.personCreate },
     relationship: {
@@ -23,8 +26,16 @@ vi.mock('@/lib/prisma', () => ({
       updateMany: mocks.relationshipUpdateMany,
     },
     relationshipType: { findFirst: mocks.relationshipTypeFindFirst },
-  },
-}));
+    $queryRaw: mocks.queryRaw,
+  };
+  mocks.db = db;
+  return {
+    prisma: {
+      ...db,
+      $transaction: mocks.transaction,
+    },
+  };
+});
 
 vi.mock('@/lib/logger', () => ({
   createModuleLogger: vi.fn(() => ({
@@ -52,6 +63,10 @@ function linkSelf() {
 describe('setUserRelationship', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.transaction.mockImplementation(
+      async (fn: (tx: unknown) => Promise<unknown>) => fn(mocks.db),
+    );
+    mocks.queryRaw.mockResolvedValue([]);
     mocks.userUpdate.mockResolvedValue({ id: 'user-1' });
     mocks.relationshipCreate.mockResolvedValue({ id: 'rel-new' });
     mocks.relationshipUpdateMany.mockResolvedValue({ count: 0 });
@@ -66,6 +81,7 @@ describe('setUserRelationship', () => {
 
     await setUserRelationship('user-1', PERSON, 'type-child');
 
+    expect(mocks.transaction).toHaveBeenCalled();
     expect(mocks.relationshipCreate).toHaveBeenCalledTimes(2);
     expect(mocks.relationshipCreate).toHaveBeenNthCalledWith(1, {
       data: { personId: PERSON, relatedPersonId: SELF, relationshipTypeId: 'type-child' },

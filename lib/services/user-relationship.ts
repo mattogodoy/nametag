@@ -17,14 +17,19 @@
  */
 
 import { prisma } from '@/lib/prisma';
+import { withDeadlockRetry } from '@/lib/db/deadlock';
 import { ensureSelfPersonId, getSelfPersonId } from '@/lib/services/self-person';
+
+type TransactionCallback = Parameters<typeof prisma.$transaction>[0];
+type TxClient = TransactionCallback extends (tx: infer T) => unknown ? T : never;
 
 /** Soft-delete every relationship row between a person and the self person. */
 async function softDeleteUserRelationshipRows(
+  client: TxClient,
   personId: string,
   selfPersonId: string,
 ): Promise<void> {
-  await prisma.relationship.updateMany({
+  await client.relationship.updateMany({
     where: {
       deletedAt: null,
       OR: [
@@ -56,7 +61,11 @@ export async function setUserRelationship(
 
   if (!relationshipTypeId) {
     if (linkedSelfPersonId) {
-      await softDeleteUserRelationshipRows(personId, linkedSelfPersonId);
+      await withDeadlockRetry(() =>
+        prisma.$transaction(async (tx) => {
+          await softDeleteUserRelationshipRows(tx, personId, linkedSelfPersonId);
+        }),
+      );
     }
     return;
   }
@@ -76,23 +85,29 @@ export async function setUserRelationship(
     return;
   }
 
-  await softDeleteUserRelationshipRows(personId, selfPersonId);
+  // The soft-delete and both creates run in one transaction, so a
+  // failure between them cannot leave a one-sided relationship behind.
+  await withDeadlockRetry(() =>
+    prisma.$transaction(async (tx) => {
+      await softDeleteUserRelationshipRows(tx, personId, selfPersonId);
 
-  await prisma.relationship.create({
-    data: {
-      personId,
-      relatedPersonId: selfPersonId,
-      relationshipTypeId,
-    },
-  });
+      await tx.relationship.create({
+        data: {
+          personId,
+          relatedPersonId: selfPersonId,
+          relationshipTypeId,
+        },
+      });
 
-  await prisma.relationship.create({
-    data: {
-      personId: selfPersonId,
-      relatedPersonId: personId,
-      relationshipTypeId: relationshipType.inverseId ?? relationshipTypeId,
-    },
-  });
+      await tx.relationship.create({
+        data: {
+          personId: selfPersonId,
+          relatedPersonId: personId,
+          relationshipTypeId: relationshipType.inverseId ?? relationshipTypeId,
+        },
+      });
+    }),
+  );
 }
 
 /**
