@@ -15,6 +15,8 @@ Your name, surname, nickname, email address, and profile photo. Photo uploads su
 
 The Profile settings also hold your **contact card**: the person in your network who represents you. Your relationships to people ("this person is my cousin") are stored as regular relationships with this card, which is what lets them appear in the network graph and in relationship paths like any other connection. You can link an existing person as your card, create a new one, or unlink it. If you have not linked one yet, Nametag creates one for you the first time you set a relationship to a person.
 
+Your contact card is a regular person in your network, marked with a **You** badge and pinned to the top of the people list so it is easy to find. It does not count toward your plan's people limit, and it never generates contact reminders. If you switch the link to a different person, your relationships to people move with it, so they stay attached to whoever your card is. Unlinking keeps those relationships on the previously linked person as ordinary relationships.
+
 ## Appearance
 
 - **Theme**: Light or Dark. Dark is the default.
