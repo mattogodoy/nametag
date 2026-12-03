@@ -11,13 +11,16 @@
 -- the direction the value always described, and the inverse row runs
 -- back with the type's inverse, matching how the application stores
 -- every other relationship. Rows that already exist are skipped.
--- Finally the legacy column is cleared everywhere; the application no
--- longer writes it, and the column itself is dropped in a later
--- release.
+-- Finally the legacy column is cleared for the values that were
+-- converted; the application no longer writes it, and the column
+-- itself is dropped in a later release. Values whose relationship
+-- type is soft-deleted are not converted (the row could not be typed)
+-- and are left in the column on purpose: restoring the type from the
+-- trash brings the value back, and the later column drop is what
+-- finally removes whatever is left.
 --
--- Idempotent: once converted, no relationshipToUserId values remain,
--- so re-running creates no self people, inserts no rows and clears
--- nothing.
+-- Idempotent: re-running creates no self people, inserts no rows and
+-- clears nothing further.
 
 -- Step 1: create and link a self person for users who need one.
 -- A DO block on purpose: the sync_stamp trigger on people updates the
@@ -83,6 +86,27 @@ WHERE p."relationshipToUserId" IS NOT NULL
       AND r."deletedAt" IS NULL
   );
 
--- Step 3: clear the legacy column (converted values and the self
--- person's own value alike).
-UPDATE "people" SET "relationshipToUserId" = NULL WHERE "relationshipToUserId" IS NOT NULL;
+-- Step 3: clear the legacy column, but only for values that were
+-- converted above (their type is live), for the self person's own
+-- value (a person cannot be related to themself), and for values
+-- whose relationship type is gone completely. A value whose type is
+-- only soft-deleted stays in the column: restoring the type from the
+-- trash would have brought the value back before this migration, so
+-- clearing it here would destroy it for good. Whatever remains is
+-- removed by the column drop in a later release.
+UPDATE "people" AS p SET "relationshipToUserId" = NULL
+WHERE p."relationshipToUserId" IS NOT NULL
+  AND (
+    EXISTS (
+      SELECT 1 FROM "users" AS u
+      WHERE u."id" = p."userId" AND u."selfPersonId" = p."id"
+    )
+    OR EXISTS (
+      SELECT 1 FROM "relationship_types" AS rt
+      WHERE rt."id" = p."relationshipToUserId" AND rt."deletedAt" IS NULL
+    )
+    OR NOT EXISTS (
+      SELECT 1 FROM "relationship_types" AS rt
+      WHERE rt."id" = p."relationshipToUserId"
+    )
+  );
