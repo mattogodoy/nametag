@@ -4,6 +4,7 @@ import Link from 'next/link';
 import BackLink from '@/components/BackLink';
 import { prisma } from '@/lib/prisma';
 import { attachDerivedRelationshipToUser } from '@/lib/services/user-relationship';
+import { getSelfPersonId } from '@/lib/services/self-person';
 import UserRelationshipCard from '@/components/UserRelationshipCard';
 import RelationshipManager from '@/components/RelationshipManager';
 import RelationshipPathFinder from '@/components/RelationshipPathFinder';
@@ -263,6 +264,10 @@ export default async function PersonDetailsPage({
     notFound();
   }
 
+  // Whether this person is the user's own contact card (issue #71);
+  // it is badged as such in the header.
+  const isSelfPerson = (await getSelfPersonId(session.user.id)) === person.id;
+
   // The relationship to the user is derived from the stored
   // relationship rows with the self person (issue #71); the legacy
   // column is no longer written.
@@ -336,9 +341,16 @@ export default async function PersonDetailsPage({
                   />
                 </PhotoLightbox>
                 <div className="flex-1 min-w-0">
-                  <h1 className="text-2xl sm:text-3xl font-bold text-foreground break-words">
-                    {formatGraphName(person, nameOrder, nameDisplayFormat)}
-                  </h1>
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <h1 className="text-2xl sm:text-3xl font-bold text-foreground break-words">
+                      {formatGraphName(person, nameOrder, nameDisplayFormat)}
+                    </h1>
+                    {isSelfPerson && (
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary/30">
+                        {t('you')}
+                      </span>
+                    )}
+                  </div>
                 {person.groups.length > 0 && (
                   <div className="flex flex-wrap gap-2 mt-2">
                     {person.groups.map((pg) => (

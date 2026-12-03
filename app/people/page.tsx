@@ -172,8 +172,15 @@ export default async function PeoplePage({
   // relationship sort and the list's relationship column.
   await attachDerivedRelationshipToUser(session.user.id, allPeople);
 
-  // Sort the people based on sortBy and order
+  // Sort the people based on sortBy and order. The self person is
+  // pinned to the top of the list whatever the sort, so the account
+  // owner's own contact is always easy to find (issue #71).
   const sortedPeople = [...allPeople].sort((a, b) => {
+    if (selfPersonId) {
+      if (a.id === selfPersonId && b.id !== selfPersonId) return -1;
+      if (b.id === selfPersonId && a.id !== selfPersonId) return 1;
+    }
+
     let primaryComparison = 0;
 
     switch (sortBy) {
@@ -294,6 +301,7 @@ export default async function PeoplePage({
             <>
               <PeopleListClient
                 people={people}
+                selfPersonId={selfPersonId}
                 totalCount={totalCount}
                 currentPage={currentPage}
                 totalPages={totalPages}
@@ -317,6 +325,7 @@ export default async function PeoplePage({
                   lastContact: t('lastContact'),
                   actions: t('actions'),
                   indirect: t('indirect'),
+                  you: t('you'),
                   orphanWarning: t('orphanWarning'),
                   showing: t('showing', { start: totalCount === 0 ? 0 : skip + 1, end: Math.min(skip + ITEMS_PER_PAGE, totalCount), total: totalCount }),
                   page: t('page'),

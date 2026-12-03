@@ -22,6 +22,9 @@ interface RelationshipType {
 
 interface PersonalInfoSectionProps {
   mode: 'create' | 'edit';
+  // True when editing the user's self person; its relationship-to-user
+  // picker is hidden, since a person cannot be related to themself.
+  isSelfPerson?: boolean;
   formData: FormData;
   onFormDataChange: (updates: Partial<FormData>) => void;
   knownThroughId: string;
@@ -39,6 +42,7 @@ import TooltipIcon from '@/components/ui/TooltipIcon';
 
 export default function PersonalInfoSection({
   mode,
+  isSelfPerson = false,
   formData,
   onFormDataChange,
   knownThroughId,
@@ -226,7 +230,7 @@ export default function PersonalInfoSection({
         </div>
       )}
 
-      {mode === 'edit' && (
+      {mode === 'edit' && !isSelfPerson && (
         <div>
           <label
             htmlFor="relationshipToUserId"
