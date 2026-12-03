@@ -6,21 +6,40 @@ const mocks = vi.hoisted(() => ({
   personFindMany: vi.fn(),
   personFindFirst: vi.fn(),
   personUpdate: vi.fn(),
+  relationshipFindMany: vi.fn(),
+  relationshipFindFirst: vi.fn(),
+  relationshipUpdate: vi.fn(),
   relationshipUpdateMany: vi.fn(),
+  queryRaw: vi.fn(),
+  transaction: vi.fn(),
   createPerson: vi.fn(),
+  db: null as unknown,
 }));
 
-vi.mock('@/lib/prisma', () => ({
-  prisma: {
+vi.mock('@/lib/prisma', () => {
+  const db = {
     user: { findUnique: mocks.userFindUnique, update: mocks.userUpdate },
     person: {
       findMany: mocks.personFindMany,
       findFirst: mocks.personFindFirst,
       update: mocks.personUpdate,
     },
-    relationship: { updateMany: mocks.relationshipUpdateMany },
-  },
-}));
+    relationship: {
+      findMany: mocks.relationshipFindMany,
+      findFirst: mocks.relationshipFindFirst,
+      update: mocks.relationshipUpdate,
+      updateMany: mocks.relationshipUpdateMany,
+    },
+    $queryRaw: mocks.queryRaw,
+  };
+  mocks.db = db;
+  return {
+    prisma: {
+      ...db,
+      $transaction: mocks.transaction,
+    },
+  };
+});
 
 vi.mock('@/lib/services/person', () => ({
   createPerson: mocks.createPerson,
@@ -56,8 +75,15 @@ function jsonRequest(method: string, body: unknown) {
 describe('/api/user/self-person', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.transaction.mockImplementation(
+      async (fn: (tx: unknown) => Promise<unknown>) => fn(mocks.db),
+    );
+    mocks.queryRaw.mockResolvedValue([]);
     mocks.userUpdate.mockResolvedValue({ id: 'user-1' });
     mocks.personUpdate.mockResolvedValue({ id: 'person-1' });
+    mocks.relationshipFindMany.mockResolvedValue([]);
+    mocks.relationshipFindFirst.mockResolvedValue(null);
+    mocks.relationshipUpdate.mockResolvedValue({ id: 'rel' });
     mocks.relationshipUpdateMany.mockResolvedValue({ count: 0 });
   });
 
@@ -108,17 +134,22 @@ describe('/api/user/self-person', () => {
   it('PUT removes relationship rows with the previous self person when relinking', async () => {
     mocks.personFindFirst.mockResolvedValue({ id: 'person-1' });
     mocks.userFindUnique.mockResolvedValue({ selfPersonId: 'person-old-self' });
+    // The rows between the new self person and the previous one cannot
+    // move (a person cannot be related to themself), so they are
+    // soft-deleted by the switch.
+    mocks.relationshipFindMany.mockResolvedValue([
+      { id: 'rel-1', personId: 'person-1', relatedPersonId: 'person-old-self' },
+      { id: 'rel-2', personId: 'person-old-self', relatedPersonId: 'person-1' },
+    ]);
 
     await PUT(jsonRequest('PUT', { personId: 'person-1' }));
 
-    expect(mocks.relationshipUpdateMany).toHaveBeenCalledWith({
-      where: {
-        deletedAt: null,
-        OR: [
-          { personId: 'person-1', relatedPersonId: 'person-old-self' },
-          { personId: 'person-old-self', relatedPersonId: 'person-1' },
-        ],
-      },
+    expect(mocks.relationshipUpdate).toHaveBeenCalledWith({
+      where: { id: 'rel-1' },
+      data: { deletedAt: expect.any(Date) },
+    });
+    expect(mocks.relationshipUpdate).toHaveBeenCalledWith({
+      where: { id: 'rel-2' },
       data: { deletedAt: expect.any(Date) },
     });
   });
