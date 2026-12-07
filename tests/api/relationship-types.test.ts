@@ -177,6 +177,9 @@ describe('Relationship Types API', () => {
 
       // Verify the type was created and then updated to point to itself
       expect(mocks.relationshipTypeCreate).toHaveBeenCalledTimes(1);
+      expect(mocks.relationshipTypeCreate).toHaveBeenCalledWith(expect.objectContaining({
+        data: expect.objectContaining({ lineType: 'DASHED' }),
+      }));
       expect(mocks.relationshipTypeUpdate).toHaveBeenCalledWith({
         where: { id: 'friend-type' },
         data: { inverseId: 'friend-type' },
@@ -324,6 +327,11 @@ describe('Relationship Types API', () => {
 
       expect(response.status).toBe(200);
       expect(body.relationshipType.label).toBe('Best Friend');
+      // Omitting lineType writes the default
+      expect(mocks.relationshipTypeUpdate).toHaveBeenCalledWith(expect.objectContaining({
+        where: { id: 'type-1' },
+        data: expect.objectContaining({ lineType: 'SOLID' }),
+      }));
     });
 
     it('should update lineType and propagate it to the inverse type', async () => {
@@ -356,6 +364,38 @@ describe('Relationship Types API', () => {
       expect(mocks.relationshipTypeUpdate).toHaveBeenCalledWith({
         where: { id: 'child-type' },
         data: expect.objectContaining({ lineType: 'DOTTED' }),
+      });
+    });
+
+    it('should give a newly created inverse type the same lineType', async () => {
+      const existing = { id: 'parent-type', name: 'PARENT', label: 'Parent', color: '#F59E0B', userId: 'user-123' };
+
+      mocks.relationshipTypeFindFirst
+        .mockResolvedValueOnce(existing) // Find existing
+        .mockResolvedValueOnce(null) // Check for duplicates
+        .mockResolvedValueOnce(null); // Check for existing inverse type
+      mocks.relationshipTypeCreate.mockResolvedValue({ id: 'child-type', name: 'CHILD', label: 'Child' });
+      mocks.relationshipTypeUpdate.mockResolvedValue({ ...existing, lineType: 'DASHED' });
+
+      const request = new Request('http://localhost/api/relationship-types/parent-type', {
+        method: 'PUT',
+        body: JSON.stringify({
+          name: 'PARENT',
+          label: 'Parent',
+          lineType: 'DASHED',
+          inverseLabel: 'Child',
+        }),
+        headers: { 'content-type': 'application/json' },
+      });
+      const context = { params: Promise.resolve({ id: 'parent-type' }) };
+
+      const response = await PUT(request, context);
+
+      expect(response.status).toBe(200);
+      expect(mocks.relationshipTypeCreate).toHaveBeenCalledTimes(1);
+      expect(mocks.relationshipTypeUpdate).toHaveBeenCalledWith({
+        where: { id: 'child-type' },
+        data: expect.objectContaining({ lineType: 'DASHED' }),
       });
     });
 
