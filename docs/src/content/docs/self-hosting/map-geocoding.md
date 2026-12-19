@@ -39,6 +39,12 @@ This is worth doing if:
 
 Self-hosting Nominatim requires downloading OpenStreetMap data for the regions you care about and is a heavier piece of infrastructure than Nametag itself; consult the [Nominatim installation docs](https://nominatim.org/release-docs/latest/admin/Installation/) if you go this route. Photon is somewhat lighter to run if a smaller feature set is acceptable.
 
+If your contacts are in one country, [GridPin](https://gridpin.dev/geocoding-server) is a lighter option: an open-source geocoder that runs from a single country file and answers in the Nominatim format Nametag reads. It only knows addresses in that country, so check the [list of countries](https://gridpin.dev/countries) first. With a container named `gridpin` on the same Docker network:
+
+```bash
+GEOCODER_URL=http://gridpin:8080
+```
+
 ## Disabling geocoding entirely
 
 To turn off address geocoding instance-wide, regardless of individual user settings:
