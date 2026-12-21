@@ -25,7 +25,7 @@ This requires no setup and works out of the box. It's rate-limited and intended 
 
 ## Running your own geocoder
 
-Point `GEOCODER_URL` at any Nominatim-compatible endpoint, including a self-hosted [Nominatim](https://nominatim.org/) or [Photon](https://photon.komoot.io/) instance:
+Point `GEOCODER_URL` at any server that implements the [Nominatim API](https://nominatim.org/release-docs/latest/api/Search/), such as a self-hosted [Nominatim](https://nominatim.org/) instance:
 
 ```bash
 GEOCODER_URL=https://nominatim.yourdomain.com
@@ -37,7 +37,9 @@ This is worth doing if:
 - You'd rather keep contact addresses from leaving your own infrastructure
 - You're hitting rate limits on the public instance regularly
 
-Self-hosting Nominatim requires downloading OpenStreetMap data for the regions you care about and is a heavier piece of infrastructure than Nametag itself; consult the [Nominatim installation docs](https://nominatim.org/release-docs/latest/admin/Installation/) if you go this route. Photon is somewhat lighter to run if a smaller feature set is acceptable.
+Self-hosting Nominatim requires downloading OpenStreetMap data for the regions you care about and is a heavier piece of infrastructure than Nametag itself; consult the [Nominatim installation docs](https://nominatim.org/release-docs/latest/admin/Installation/) if you go this route.
+
+Nametag sends requests to the Nominatim `/search` endpoint and reads its JSON response. Geocoders with a different API, such as [Photon](https://photon.komoot.io/), are not supported yet.
 
 ## Disabling geocoding entirely
 
