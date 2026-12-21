@@ -97,6 +97,8 @@ const envSchema = z.object({
 
   // Geocoding for the map feature
   GEOCODER_URL: z.string().url().default('https://nominatim.openstreetmap.org'),
+  // API spoken by GEOCODER_URL: Nominatim (/search) or Photon (/api)
+  GEOCODER_PROVIDER: z.enum(['nominatim', 'photon']).default('nominatim'),
   DISABLE_GEOCODING: booleanFromString,
 
   // OIDC provider (self-hosted only)
