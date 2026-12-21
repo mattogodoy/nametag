@@ -84,6 +84,7 @@ Each entry has a `path` (dot-separated, array indexes as numbers), an `issue` an
 | `group_name_taken` | 409 | A group with this name already exists. |  |
 | `relationship_type_name_taken` | 409 | A relationship type with this name already exists. | `name` |
 | `custom_field_name_taken` | 409 | A custom field with this name already exists. |  |
+| `custom_field_has_multiple_values` | 409 | Multiple selection cannot be turned off while a person has more than one value for the field. |  |
 | `important_date_type_exists` | 409 | The person already has a date of this type. | `type` |
 | `relationship_exists` | 409 | This relationship already exists. |  |
 | `email_in_use` | 409 | The email address is already used by another account. |  |

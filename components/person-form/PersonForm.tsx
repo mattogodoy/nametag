@@ -200,6 +200,9 @@ export default function PersonForm({
     initialRelationshipType,
     availablePeople,
     youLabel: t('you'),
+    defaultCustomFieldValues: customFieldTemplates.flatMap((tpl) =>
+      tpl.type === 'SELECT' ? tpl.defaultOptions.map((value) => ({ templateId: tpl.id, value })) : []
+    ),
   });
 
   const {

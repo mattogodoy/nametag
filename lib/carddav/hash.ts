@@ -115,7 +115,7 @@ export function buildLocalHash(person: {
     customFields: sortArray((person.customFields || []).map(normalizeValue)),
     customFieldValues: (person.customFieldValues ?? [])
       .map((v) => ({ slug: v.template.slug, type: v.template.type, value: v.value }))
-      .sort((a, b) => a.slug.localeCompare(b.slug)),
+      .sort((a, b) => a.slug.localeCompare(b.slug) || a.value.localeCompare(b.value)),
     importantDates: sortArray((person.importantDates || []).map(normalizeValue)),
     groupNames: (person.groups || [])
       .map((pg) => pg.group.name)

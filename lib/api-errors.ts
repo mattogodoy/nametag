@@ -45,6 +45,7 @@ export const API_ERRORS = {
   group_name_taken: { status: 409, description: 'A group with this name already exists.' },
   relationship_type_name_taken: { status: 409, description: 'A relationship type with this name already exists. params.name when it is the inverse.' },
   custom_field_name_taken: { status: 409, description: 'A custom field with this name already exists.' },
+  custom_field_has_multiple_values: { status: 409, description: 'Multiple selection cannot be turned off while a person has more than one value for the field.' },
   important_date_type_exists: { status: 409, description: 'The person already has a date of this type. params.type.' },
   relationship_exists: { status: 409, description: 'This relationship already exists.' },
   email_in_use: { status: 409, description: 'The email address is already used by another account.' },

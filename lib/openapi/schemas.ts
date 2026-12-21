@@ -147,6 +147,8 @@ export function sharedSchemas(): Record<string, unknown> {
         slug: { type: 'string', example: 'dietary-restriction', description: 'Stable, immutable, derived from name at create time' },
         type: { type: 'string', enum: ['TEXT', 'NUMBER', 'BOOLEAN', 'SELECT'] },
         options: { type: 'array', items: { type: 'string' }, description: 'Only meaningful when type=SELECT' },
+        allowMultiple: { type: 'boolean', description: 'Only meaningful when type=SELECT. When true, a person can hold several options, stored as one PersonCustomFieldValue per option.' },
+        defaultOptions: { type: 'array', items: { type: 'string' }, description: 'Only meaningful when type=SELECT. Options pre-selected when a new person is created in the web app. At most one unless allowMultiple is true; values that are not in options are dropped.' },
         order: { type: 'integer', description: 'Display order' },
         createdAt: { type: 'string', format: 'date-time' },
         updatedAt: { type: 'string', format: 'date-time' },
@@ -158,7 +160,7 @@ export function sharedSchemas(): Record<string, unknown> {
           },
         },
       },
-      required: ['id', 'userId', 'name', 'slug', 'type', 'options', 'order'],
+      required: ['id', 'userId', 'name', 'slug', 'type', 'options', 'allowMultiple', 'defaultOptions', 'order'],
     },
     Group: {
       type: 'object',
@@ -455,7 +457,7 @@ export function sharedSchemas(): Record<string, unknown> {
     },
     PersonCustomFieldValue: {
       type: 'object',
-      description: 'A typed value for a user-defined custom field template, attached to a person',
+      description: 'A typed value for a user-defined custom field template, attached to a person. A person has at most one value per template, except for SELECT templates with allowMultiple, which have one value per selected option.',
       properties: {
         id: { type: 'string', description: 'CUID identifier' },
         personId: { type: 'string', description: 'CUID identifier' },
