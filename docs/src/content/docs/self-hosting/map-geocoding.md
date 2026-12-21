@@ -52,6 +52,8 @@ GEOCODER_PROVIDER=photon
 
 The public demo at `photon.komoot.io` works for trying this out, but komoot asks that it only be used for occasional searches, so run your own instance or use a hosted service for real use.
 
+Switching providers (or changing `GEOCODER_URL`) doesn't retry addresses the previous geocoder couldn't find. They stay marked as failed until the address is edited. Addresses that were already placed on the map keep their location.
+
 ## Technical details
 
 - `GEOCODER_PROVIDER` accepts `nominatim` (the default) or `photon`. Any other value stops the app at startup.
