@@ -185,6 +185,7 @@ POST /api/relationship-types
 | `name` | string | Required, 1-50 characters, stored upper-cased. |
 | `label` | string | Required, 1-50 characters, display label. |
 | `color` | string or null | Hex color. |
+| `lineType` | string or null | SOLID, DOTTED or DASHED, defaults to SOLID |
 | `inverseId` | string or null | ID of an existing type to use as the inverse. |
 | `inverseLabel` | string | Label for a new inverse type to auto-create, if `inverseId` isn't given. |
 | `symmetric` | boolean | If true, the type is its own inverse (e.g. Friend). |

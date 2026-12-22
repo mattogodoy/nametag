@@ -75,9 +75,11 @@ describe('Dashboard Graph API Route', () => {
             relationshipType: {
               label: 'friend',
               color: '#00FF00',
+              lineType: 'SOLID',
               inverse: {
                 label: 'friend',
                 color: '#00FF00',
+                lineType: 'SOLID',
               },
             },
           },
@@ -97,9 +99,11 @@ describe('Dashboard Graph API Route', () => {
             relationshipType: {
               label: 'friend',
               color: '#00FF00',
+              lineType: 'SOLID',
               inverse: {
                 label: 'friend',
                 color: '#00FF00',
+                lineType: 'SOLID',
               },
             },
           },
@@ -113,23 +117,17 @@ describe('Dashboard Graph API Route', () => {
     const body = await response.json();
 
     expect(response.status).toBe(200);
-    // Should have 2 edges: person-1 -> person-2 (forward) and person-2 -> person-1 (inverse)
-    expect(body.edges).toHaveLength(2);
+    // Forward and inverse collapse into one edge carrying both labels
+    expect(body.edges).toHaveLength(1);
     expect(body.edges).toContainEqual({
       source: 'person-1',
       target: 'person-2',
       type: 'friend',
       color: '#00FF00',
+      inverseType: 'friend',
+      lineType: 'SOLID',
       sourceLabel: 'Alice',
       targetLabel: 'Bob',
-    });
-    expect(body.edges).toContainEqual({
-      source: 'person-2',
-      target: 'person-1',
-      type: 'friend',
-      color: '#00FF00',
-      sourceLabel: 'Bob',
-      targetLabel: 'Alice',
     });
   });
 
@@ -153,9 +151,11 @@ describe('Dashboard Graph API Route', () => {
             relationshipType: {
               label: 'friend',
               color: '#00FF00',
+              lineType: 'SOLID',
               inverse: {
                 label: 'friend',
                 color: '#00FF00',
+                lineType: 'SOLID',
               },
             },
           },
@@ -165,9 +165,11 @@ describe('Dashboard Graph API Route', () => {
             relationshipType: {
               label: 'family',
               color: '#FF0000',
+              lineType: 'SOLID',
               inverse: {
                 label: 'family',
                 color: '#FF0000',
+                lineType: 'SOLID',
               },
             },
           },
@@ -187,9 +189,11 @@ describe('Dashboard Graph API Route', () => {
             relationshipType: {
               label: 'friend',
               color: '#00FF00',
+              lineType: 'SOLID',
               inverse: {
                 label: 'friend',
                 color: '#00FF00',
+                lineType: 'SOLID',
               },
             },
           },
@@ -199,9 +203,11 @@ describe('Dashboard Graph API Route', () => {
             relationshipType: {
               label: 'colleague',
               color: '#0000FF',
+              lineType: 'SOLID',
               inverse: {
                 label: 'colleague',
                 color: '#0000FF',
+                lineType: 'SOLID',
               },
             },
           },
@@ -221,9 +227,11 @@ describe('Dashboard Graph API Route', () => {
             relationshipType: {
               label: 'family',
               color: '#FF0000',
+              lineType: 'SOLID',
               inverse: {
                 label: 'family',
                 color: '#FF0000',
+                lineType: 'SOLID',
               },
             },
           },
@@ -233,9 +241,11 @@ describe('Dashboard Graph API Route', () => {
             relationshipType: {
               label: 'colleague',
               color: '#0000FF',
+              lineType: 'SOLID',
               inverse: {
                 label: 'colleague',
                 color: '#0000FF',
+                lineType: 'SOLID',
               },
             },
           },
@@ -249,58 +259,40 @@ describe('Dashboard Graph API Route', () => {
     const body = await response.json();
 
     expect(response.status).toBe(200);
-    // person-1 -> person-2 (forward + inverse) = 2 edges
-    // person-1 -> person-3 (forward + inverse) = 2 edges
-    // person-2 -> person-3 (forward + inverse) = 2 edges
-    // Total: 6 edges
-    expect(body.edges).toHaveLength(6);
+    // person-1 -> person-2 (forward + inverse merged) = 1 edge
+    // person-1 -> person-3 (forward + inverse merged) = 1 edge
+    // person-2 -> person-3 (forward + inverse merged) = 1 edge
+    // Total: 3 edges (forward + inverse merged per pair)
+    expect(body.edges).toHaveLength(3);
     expect(body.edges).toContainEqual({
       source: 'person-1',
       target: 'person-2',
       type: 'friend',
       color: '#00FF00',
+      inverseType: 'friend',
+      lineType: 'SOLID',
       sourceLabel: 'Alice',
       targetLabel: 'Bob',
-    });
-    expect(body.edges).toContainEqual({
-      source: 'person-2',
-      target: 'person-1',
-      type: 'friend',
-      color: '#00FF00',
-      sourceLabel: 'Bob',
-      targetLabel: 'Alice',
     });
     expect(body.edges).toContainEqual({
       source: 'person-1',
       target: 'person-3',
       type: 'family',
       color: '#FF0000',
+      inverseType: 'family',
+      lineType: 'SOLID',
       sourceLabel: 'Alice',
       targetLabel: 'Charlie',
-    });
-    expect(body.edges).toContainEqual({
-      source: 'person-3',
-      target: 'person-1',
-      type: 'family',
-      color: '#FF0000',
-      sourceLabel: 'Charlie',
-      targetLabel: 'Alice',
     });
     expect(body.edges).toContainEqual({
       source: 'person-2',
       target: 'person-3',
       type: 'colleague',
       color: '#0000FF',
+      inverseType: 'colleague',
+      lineType: 'SOLID',
       sourceLabel: 'Bob',
       targetLabel: 'Charlie',
-    });
-    expect(body.edges).toContainEqual({
-      source: 'person-3',
-      target: 'person-2',
-      type: 'colleague',
-      color: '#0000FF',
-      sourceLabel: 'Charlie',
-      targetLabel: 'Bob',
     });
   });
 

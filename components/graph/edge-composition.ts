@@ -52,7 +52,8 @@ export function buildHubAndSpokeEdges(args: BuildEdgesArgs): SimulationEdge[] {
 
     const isAggregated = srcIsBubble || tgtIsBubble;
 
-    const key = `${srcSim}|${tgtSim}`;
+    // Order-independent: A->B and B->A collapse into one edge.
+    const key = [srcSim, tgtSim].sort().join('|');
     if (emitted.has(key)) continue;
     emitted.add(key);
 
@@ -61,6 +62,8 @@ export function buildHubAndSpokeEdges(args: BuildEdgesArgs): SimulationEdge[] {
       target: tgtSim,
       type: isAggregated ? 'aggregated' : edge.type,
       color: isAggregated ? neutralEdgeColor : edge.color,
+      lineType: isAggregated ? 'SOLID' : edge.lineType,
+      inverseType: isAggregated ? undefined : edge.inverseType,
       sourceLabel: edge.sourceLabel,
       targetLabel: edge.targetLabel,
     });
@@ -81,6 +84,7 @@ export function buildHubAndSpokeEdges(args: BuildEdgesArgs): SimulationEdge[] {
         target: memberId,
         type: 'membership',
         color: neutralEdgeColor,
+        lineType: 'SOLID',
       });
     }
   }

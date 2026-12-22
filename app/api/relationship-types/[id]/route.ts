@@ -55,7 +55,7 @@ export const PUT = withAuth(async (request, session, context) => {
       return validation.response;
     }
 
-    const { name, label, color, inverseId, inverseLabel, symmetric } = validation.data;
+    const { name, label, color, lineType, inverseId, inverseLabel, symmetric } = validation.data;
 
     const normalizedName = name.toUpperCase().replace(/\s+/g, '_');
 
@@ -81,6 +81,7 @@ export const PUT = withAuth(async (request, session, context) => {
           name: normalizedName,
           label,
           color: color ?? existing.color ?? getRandomColor(),
+          lineType,
           inverseId: id, // Points to itself
         },
         include: {
@@ -144,6 +145,7 @@ export const PUT = withAuth(async (request, session, context) => {
         name: normalizedName,
         label,
         color: color ?? existing.color ?? getRandomColor(),
+        lineType,
         inverseId: finalInverseId,
       },
       include: {
@@ -161,7 +163,7 @@ export const PUT = withAuth(async (request, session, context) => {
     if (finalInverseId && finalInverseId !== id) {
       await prisma.relationshipType.update({
         where: { id: finalInverseId },
-        data: { color: color ?? existing.color ?? getRandomColor() },
+        data: { color: color ?? existing.color ?? getRandomColor(), lineType },
       });
     }
 

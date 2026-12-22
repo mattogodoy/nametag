@@ -75,9 +75,11 @@ describe('People Graph API Route', () => {
             relationshipType: {
               label: 'friend',
               color: '#00FF00',
+              lineType: 'SOLID',
               inverse: {
                 label: 'friend',
                 color: '#00FF00',
+                lineType: 'SOLID',
               },
             },
             relatedPerson: {
@@ -94,9 +96,11 @@ describe('People Graph API Route', () => {
                   relationshipType: {
                     label: 'friend',
                     color: '#00FF00',
+                    lineType: 'SOLID',
                     inverse: {
                       label: 'friend',
                       color: '#00FF00',
+                      lineType: 'SOLID',
                     },
                   },
                 },
@@ -116,23 +120,17 @@ describe('People Graph API Route', () => {
       expect(response.status).toBe(200);
       // Should have 3 nodes: person-1 (center), user, person-2
       expect(body.nodes).toHaveLength(3);
-      // Should have 2 edges (deduplicated): person-1 -> person-2 and person-2 -> person-1
-      expect(body.edges).toHaveLength(2);
+      // Forward and inverse collapse into one edge carrying both labels
+      expect(body.edges).toHaveLength(1);
       expect(body.edges).toContainEqual({
         source: 'person-1',
         target: 'person-2',
         type: 'friend',
         color: '#00FF00',
+        inverseType: 'friend',
+        lineType: 'SOLID',
         sourceLabel: 'Alice Smith',
         targetLabel: 'Bob Johnson',
-      });
-      expect(body.edges).toContainEqual({
-        source: 'person-2',
-        target: 'person-1',
-        type: 'friend',
-        color: '#00FF00',
-        sourceLabel: 'Bob Johnson',
-        targetLabel: 'Alice Smith',
       });
     });
 
@@ -155,9 +153,11 @@ describe('People Graph API Route', () => {
             relationshipType: {
               label: 'child',
               color: '#00FF00',
+              lineType: 'SOLID',
               inverse: {
                 label: 'parent',
                 color: '#0000FF',
+                lineType: 'SOLID',
               },
             },
             relatedPerson: {
@@ -174,9 +174,11 @@ describe('People Graph API Route', () => {
                   relationshipType: {
                     label: 'parent',
                     color: '#0000FF',
+                    lineType: 'SOLID',
                     inverse: {
                       label: 'child',
                       color: '#00FF00',
+                      lineType: 'SOLID',
                     },
                   },
                 },
@@ -186,9 +188,11 @@ describe('People Graph API Route', () => {
                   relationshipType: {
                     label: 'colleague',
                     color: '#FF0000',
+                    lineType: 'SOLID',
                     inverse: {
                       label: 'colleague',
                       color: '#FF0000',
+                      lineType: 'SOLID',
                     },
                   },
                 },
@@ -201,9 +205,11 @@ describe('People Graph API Route', () => {
             relationshipType: {
               label: 'friend',
               color: '#FFFF00',
+              lineType: 'SOLID',
               inverse: {
                 label: 'friend',
                 color: '#FFFF00',
+                lineType: 'SOLID',
               },
             },
             relatedPerson: {
@@ -220,9 +226,11 @@ describe('People Graph API Route', () => {
                   relationshipType: {
                     label: 'friend',
                     color: '#FFFF00',
+                    lineType: 'SOLID',
                     inverse: {
                       label: 'friend',
                       color: '#FFFF00',
+                      lineType: 'SOLID',
                     },
                   },
                 },
@@ -232,9 +240,11 @@ describe('People Graph API Route', () => {
                   relationshipType: {
                     label: 'colleague',
                     color: '#FF0000',
+                    lineType: 'SOLID',
                     inverse: {
                       label: 'colleague',
                       color: '#FF0000',
+                      lineType: 'SOLID',
                     },
                   },
                 },
@@ -254,27 +264,20 @@ describe('People Graph API Route', () => {
       expect(response.status).toBe(200);
       // Should have 4 nodes: person-1 (center), user, person-2, person-3
       expect(body.nodes).toHaveLength(4);
-      // person-1 -> person-2 (forward + inverse) = 2 edges
-      // person-1 -> person-3 (forward + inverse) = 2 edges
-      // person-2 -> person-3 (forward + inverse) = 2 edges
-      expect(body.edges.length).toBe(6);
+      // person-1 -> person-2 (forward + inverse merged) = 1 edge
+      // person-1 -> person-3 (forward + inverse merged) = 1 edge
+      // person-2 -> person-3 (forward + inverse merged) = 1 edge
+      expect(body.edges.length).toBe(3);
       // Check that person-2 -> person-3 edge exists
       expect(body.edges).toContainEqual({
         source: 'person-2',
         target: 'person-3',
         type: 'colleague',
         color: '#FF0000',
+        inverseType: 'colleague',
+        lineType: 'SOLID',
         sourceLabel: 'Bob Johnson',
         targetLabel: 'Charlie Brown',
-      });
-      // Check that person-3 -> person-2 edge exists
-      expect(body.edges).toContainEqual({
-        source: 'person-3',
-        target: 'person-2',
-        type: 'colleague',
-        color: '#FF0000',
-        sourceLabel: 'Charlie Brown',
-        targetLabel: 'Bob Johnson',
       });
     });
 
@@ -297,6 +300,7 @@ describe('People Graph API Route', () => {
             relationshipType: {
               label: 'friend',
               color: '#00FF00',
+              lineType: 'SOLID',
               inverse: null,
             },
             relatedPerson: {
@@ -313,6 +317,7 @@ describe('People Graph API Route', () => {
                   relationshipType: {
                     label: 'acquaintance',
                     color: '#CCCCCC',
+                    lineType: 'SOLID',
                     inverse: null,
                   },
                 },
@@ -332,24 +337,18 @@ describe('People Graph API Route', () => {
       expect(response.status).toBe(200);
       // Should have 3 nodes: person-1 (center), user, person-2
       expect(body.nodes).toHaveLength(3);
-      // Should have 2 edges: person-1 -> person-2 (forward) and person-2 -> person-1 (inverse fallback)
+      // One edge: person-1 <-> person-2 (inverse falls back to the type itself)
       // person-3 is not in the graph so its edges are filtered out
-      expect(body.edges).toHaveLength(2);
+      expect(body.edges).toHaveLength(1);
       expect(body.edges).toContainEqual({
         source: 'person-1',
         target: 'person-2',
         type: 'friend',
         color: '#00FF00',
+        inverseType: 'friend',
+        lineType: 'SOLID',
         sourceLabel: 'Alice Smith',
         targetLabel: 'Bob Johnson',
-      });
-      expect(body.edges).toContainEqual({
-        source: 'person-2',
-        target: 'person-1',
-        type: 'friend',
-        color: '#00FF00',
-        sourceLabel: 'Bob Johnson',
-        targetLabel: 'Alice Smith',
       });
     });
 
@@ -366,9 +365,11 @@ describe('People Graph API Route', () => {
         relationshipToUser: {
           label: 'family',
           color: '#FF0000',
+          lineType: 'SOLID',
           inverse: {
             label: 'family',
             color: '#FF0000',
+            lineType: 'SOLID',
           },
         },
         groups: [],
@@ -385,23 +386,17 @@ describe('People Graph API Route', () => {
       expect(response.status).toBe(200);
       // Should have 2 nodes: person-1 (center) and user
       expect(body.nodes).toHaveLength(2);
-      // Should have 2 edges: person-1 -> user and user -> person-1
-      expect(body.edges).toHaveLength(2);
+      // One edge between person-1 and the user
+      expect(body.edges).toHaveLength(1);
       expect(body.edges).toContainEqual({
         source: 'person-1',
         target: 'user-user123',
         type: 'family',
         color: '#FF0000',
+        inverseType: 'family',
+        lineType: 'SOLID',
         sourceLabel: 'Alice Smith',
         targetLabel: 'You',
-      });
-      expect(body.edges).toContainEqual({
-        source: 'user-user123',
-        target: 'person-1',
-        type: 'family',
-        color: '#FF0000',
-        sourceLabel: 'You',
-        targetLabel: 'Alice Smith',
       });
     });
 
@@ -418,6 +413,7 @@ describe('People Graph API Route', () => {
         relationshipToUser: {
           label: 'Relative',
           color: '#6366F1',
+          lineType: 'SOLID',
           inverse: null,
         },
         groups: [],
@@ -433,24 +429,17 @@ describe('People Graph API Route', () => {
 
       expect(response.status).toBe(200);
       expect(body.nodes).toHaveLength(2);
-      // Should have 2 edges even with null inverse: person -> user and user -> person
-      expect(body.edges).toHaveLength(2);
+      // One edge; with a null inverse the inverse label falls back to the type itself
+      expect(body.edges).toHaveLength(1);
       expect(body.edges).toContainEqual({
         source: 'person-1',
         target: 'user-user123',
         type: 'Relative',
         color: '#6366F1',
+        inverseType: 'Relative',
+        lineType: 'SOLID',
         sourceLabel: 'Alice Smith',
         targetLabel: 'You',
-      });
-      // Inverse edge falls back to type itself
-      expect(body.edges).toContainEqual({
-        source: 'user-user123',
-        target: 'person-1',
-        type: 'Relative',
-        color: '#6366F1',
-        sourceLabel: 'You',
-        targetLabel: 'Alice Smith',
       });
     });
   });

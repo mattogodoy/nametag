@@ -326,10 +326,14 @@ export function sharedSchemas(): Record<string, unknown> {
       properties: {
         source: { type: 'string' },
         target: { type: 'string' },
-        type: { type: 'string' },
+        type: { type: 'string', description: 'Relationship label read from the source side' },
+        inverseType: { type: 'string', description: 'Relationship label read from the target side' },
         color: { type: 'string' },
+        lineType: { type: 'string', enum: ['SOLID', 'DASHED', 'DOTTED'] },
+        sourceLabel: { type: 'string' },
+        targetLabel: { type: 'string' },
       },
-      required: ['source', 'target', 'type', 'color'],
+      required: ['source', 'target', 'type', 'color', 'lineType'],
     },
     UserProfile: {
       type: 'object',

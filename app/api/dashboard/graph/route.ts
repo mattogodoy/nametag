@@ -7,7 +7,9 @@ import {
   relationshipsWithUserToGraphEdges,
   relationshipToGraphEdge,
   inverseRelationshipToGraphEdge,
+  mergeEdgePairs,
 } from '@/lib/graph-utils';
+import { RelationshipLineType } from '@prisma/client';
 
 type DashboardGraphPerson = {
   id: string;
@@ -19,9 +21,11 @@ type DashboardGraphPerson = {
   relationshipToUser: {
     label: string;
     color: string | null;
+    lineType: RelationshipLineType | null;
     inverse: {
       label: string;
       color: string | null;
+      lineType: RelationshipLineType | null;
     } | null;
   } | null;
   groups: Array<{
@@ -37,9 +41,11 @@ type DashboardGraphPerson = {
     relationshipType: {
       label: string;
       color: string | null;
+      lineType: RelationshipLineType | null;
       inverse: {
         label: string;
         color: string | null;
+        lineType: RelationshipLineType | null;
       } | null;
     } | null;
   }>;
@@ -129,6 +135,7 @@ export const GET = withAuth(async (request, session) => {
           select: {
             label: true,
             color: true,
+            lineType: true,
             inverse: {
               where: {
                 deletedAt: null,
@@ -136,6 +143,7 @@ export const GET = withAuth(async (request, session) => {
               select: {
                 label: true,
                 color: true,
+                lineType: true,
               },
             },
           },
@@ -173,6 +181,7 @@ export const GET = withAuth(async (request, session) => {
               select: {
                 label: true,
                 color: true,
+                lineType: true,
                 inverse: {
                   where: {
                     deletedAt: null,
@@ -180,6 +189,7 @@ export const GET = withAuth(async (request, session) => {
                   select: {
                     label: true,
                     color: true,
+                    lineType: true,
                   },
                 },
               },
@@ -220,36 +230,29 @@ export const GET = withAuth(async (request, session) => {
       edges.push(...relationshipsWithUserToGraphEdges(person, userId));
     });
 
-    // Add all relationships between people as edges (deduplicated)
-    const dedupedEdges = new Map<string, GraphEdge>();
-
+    // Add all relationships between people as edges
     people.forEach((person) => {
       // only add edges when both people are present in the graph
       person.relationshipsFrom
         .filter((r) => nodeIds.has(r.relatedPersonId))
         .map(relationshipToGraphEdge)
         .filter((e) => e !== undefined)
-        .forEach((e) => {
-          dedupedEdges.set(`${e.source}-${e.target}`, e);
-        });
+        .forEach((e) => edges.push(e));
 
       // include the inverse relationships too
       person.relationshipsFrom
         .filter((r) => nodeIds.has(r.relatedPersonId))
         .map(inverseRelationshipToGraphEdge)
         .filter((e) => e !== undefined)
-        .forEach((e) => {
-          dedupedEdges.set(`${e.source}-${e.target}`, e);
-        });
+        .forEach((e) => edges.push(e));
     });
-
-    edges.push(...dedupedEdges.values());
 
     // Enrich edges with source and target labels for tooltip display
     const nodeLabels = new Map<string, string>();
     nodes.forEach((n) => nodeLabels.set(n.id, n.label));
 
-    const enrichedEdges = edges.map((e) => ({
+    // One undirected edge per pair, so the forward and inverse edges don't double up
+    const enrichedEdges = mergeEdgePairs(edges).map((e) => ({
       ...e,
       sourceLabel: nodeLabels.get(e.source) || '',
       targetLabel: nodeLabels.get(e.target) || '',
