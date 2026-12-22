@@ -9,7 +9,7 @@ The Map tab shows where your contacts are, plotted on an interactive world map f
 
 ## How it works
 
-When you add an address to a contact, Nametag geocodes it in the background, converting the street address into latitude and longitude using a Nominatim-compatible geocoding service. Once geocoding succeeds, the address appears as a marker on the Map tab. You don't need to do anything beyond entering the address.
+When you add an address to a contact, Nametag uses the [configured geocoder](/self-hosting/map-geocoding/) (Nominatim or Photon) to convert the address into latitude and longitude in the background. Once geocoding succeeds, the address appears as a marker on the Map tab. You don't need to do anything beyond entering the address.
 
 The second address line gets special treatment: lookups try the full address first, then retry without the second line. So apartment numbers, building names, or any extra text there can help locate the address but never prevent it from being found.
 
