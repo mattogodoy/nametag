@@ -19,6 +19,12 @@ vi.mock('../../lib/prisma', () => ({
   },
 }));
 
+vi.mock('../../lib/services/user-relationship', () => ({
+  setUserRelationship: vi.fn(() => Promise.resolve()),
+  getDerivedRelationshipToUserId: vi.fn(() => Promise.resolve(null)),
+  attachDerivedRelationshipToUser: vi.fn(() => Promise.resolve()),
+}));
+
 vi.mock('../../lib/auth', () => ({
   auth: vi.fn(() =>
     Promise.resolve({ user: { id: 'user-123', email: 'test@example.com' } })

@@ -131,6 +131,9 @@ export interface PersonFormProps {
   }>;
   userName?: string;
   mode: 'create' | 'edit';
+  // True when the person being edited is the user's self person; the
+  // form then hides the relationship-to-user picker (issue #71).
+  isSelfPerson?: boolean;
   dateFormat?: 'MDY' | 'DMY' | 'YMD';
   hasCardDavConnection?: boolean;
   nameOrder?: 'WESTERN' | 'EASTERN';
@@ -153,6 +156,7 @@ export interface PersonFormProps {
 
 export default function PersonForm({
   person,
+  isSelfPerson = false,
   customFieldTemplates = [],
   groups,
   relationshipTypes,
@@ -521,6 +525,7 @@ export default function PersonForm({
         <SectionHeader>{t('sectionPersonalInfo')}</SectionHeader>
         <PersonalInfoSection
           mode={mode}
+          isSelfPerson={isSelfPerson}
           formData={formData}
           onFormDataChange={setFormData}
           knownThroughId={knownThroughId}

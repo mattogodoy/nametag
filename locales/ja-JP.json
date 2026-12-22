@@ -97,6 +97,22 @@
         "warning": "新しいアドレスに確認メールが送信されます。ログアウトされ、新しいメールを確認するまでログインできなくなります。",
         "cancel": "キャンセル",
         "confirm": "確認してログアウト"
+      },
+      "selfPerson": {
+        "title": "あなたの連絡先カード",
+        "description": "あなたを表す連絡先をリンクします。あなたに関係するつながりはこの連絡先から表示され、他の連絡先と同じように共有や同期ができます。",
+        "currentlyLinked": "現在リンク中:",
+        "notLinked": "まだあなたとしてリンクされた連絡先はありません。",
+        "pickerLabel": "あなたである連絡先",
+        "pickerPlaceholder": "あなたの連絡先を検索...",
+        "linkButton": "連絡先をリンク",
+        "unlinkButton": "リンクを解除",
+        "createButton": "自分の連絡先を作成",
+        "createNameLabel": "名",
+        "createSurnameLabel": "姓",
+        "createSubmit": "作成してリンク",
+        "successUpdate": "連絡先のリンクが更新されました",
+        "errorUpdate": "連絡先のリンクを更新できませんでした"
       }
     },
     "appearance": {
@@ -1743,7 +1759,15 @@
     "person": "人",
     "relatedPerson": "関連する人",
     "type": "タイプ",
-    "noRelationships": "関係は見つかりませんでした"
+    "noRelationships": "関係は見つかりませんでした",
+    "pathFinder": {
+      "title": "関係を探す...",
+      "placeholder": "人を検索...",
+      "findButton": "経路を探す",
+      "pathLength": "最短経路: {count} ステップ",
+      "noPath": "{name} への関係の経路は見つかりませんでした。",
+      "error": "関係の経路を検索できませんでした"
+    }
   },
   "importantDates": {
     "title": "重要な日付",

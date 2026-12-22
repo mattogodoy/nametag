@@ -4,6 +4,7 @@ import { NextRequest } from 'next/server';
 // Use vi.hoisted to create mocks before hoisting
 const mocks = vi.hoisted(() => ({
   personFindUnique: vi.fn(),
+  personFindFirst: vi.fn(),
   userFindUnique: vi.fn(),
 }));
 
@@ -12,11 +13,19 @@ vi.mock('@/lib/prisma', () => ({
   prisma: {
     person: {
       findUnique: mocks.personFindUnique,
+      findFirst: mocks.personFindFirst,
     },
     user: {
       findUnique: mocks.userFindUnique,
     },
   },
+}));
+
+// Mock self-person service: linked self person is person-self
+vi.mock('@/lib/services/self-person', () => ({
+  getSelfPersonId: vi.fn(() => Promise.resolve('person-self')),
+  userNodeId: vi.fn((userId: string, selfPersonId: string | null) => selfPersonId ?? `user-${userId}`),
+  personNameSelect: {},
 }));
 
 // Mock auth
@@ -47,12 +56,13 @@ vi.mock('@/lib/logger', () => ({
 // Import after mocking
 import { GET } from '@/app/api/people/[id]/graph/route';
 
-const { personFindUnique, userFindUnique } = mocks;
+const { personFindUnique, personFindFirst, userFindUnique } = mocks;
 
 describe('People Graph API Route', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     userFindUnique.mockResolvedValue({ photo: null });
+    personFindFirst.mockResolvedValue(null);
   });
 
   describe('deduplication of edges', () => {
@@ -353,7 +363,87 @@ describe('People Graph API Route', () => {
       });
     });
 
-    it('should include user relationships for the center person', async () => {
+    it('should include stored relationships between the center person and the self person', async () => {
+      const request = new NextRequest(
+        'http://localhost:3000/api/people/person-1/graph',
+      );
+
+      // The relationship to the user is an ordinary stored row between
+      // the center person and the user's self person; no node or edge
+      // is synthesised from a relationshipToUser field.
+      const familyType = {
+        label: 'family',
+        color: '#FF0000',
+        inverse: { label: 'family', color: '#FF0000' },
+      };
+      const mockPerson = {
+        id: 'person-1',
+        name: 'Alice',
+        surname: 'Smith',
+        nickname: null,
+        groups: [],
+        relationshipsFrom: [
+          {
+            personId: 'person-1',
+            relatedPersonId: 'person-self',
+            relationshipType: familyType,
+            relatedPerson: {
+              id: 'person-self',
+              name: 'Me',
+              surname: 'Self',
+              nickname: null,
+              groups: [],
+              relationshipsFrom: [
+                {
+                  personId: 'person-self',
+                  relatedPersonId: 'person-1',
+                  relationshipType: familyType,
+                },
+              ],
+            },
+          },
+        ],
+      };
+
+      personFindUnique.mockResolvedValue(mockPerson);
+      personFindFirst.mockResolvedValue({
+        id: 'person-self',
+        name: 'Me',
+        surname: 'Self',
+        nickname: null,
+        displayNameOverride: null,
+        photo: null,
+        groups: [],
+      });
+
+      const response = await GET(request, {
+        params: Promise.resolve({ id: 'person-1' }),
+      });
+      const body = await response.json();
+
+      expect(response.status).toBe(200);
+      // Should have 2 nodes: person-1 (center) and the self person
+      expect(body.nodes).toHaveLength(2);
+      expect(body.edges).toHaveLength(2);
+      expect(body.edges).toContainEqual({
+        source: 'person-1',
+        target: 'person-self',
+        type: 'family',
+        color: '#FF0000',
+        sourceLabel: 'Alice Smith',
+        targetLabel: 'Me Self',
+      });
+      expect(body.edges).toContainEqual({
+        source: 'person-self',
+        target: 'person-1',
+        type: 'family',
+        color: '#FF0000',
+        sourceLabel: 'Me Self',
+        targetLabel: 'Alice Smith',
+      });
+    });
+
+    it('should not synthesise a user node from a legacy relationshipToUser value', async () => {
       const request = new NextRequest(
         'http://localhost:3000/api/people/person-1/graph',
       );
@@ -366,10 +456,7 @@ describe('People Graph API Route', () => {
         relationshipToUser: {
           label: 'family',
           color: '#FF0000',
-          inverse: {
-            label: 'family',
-            color: '#FF0000',
-          },
+          inverse: { label: 'family', color: '#FF0000' },
         },
         groups: [],
         relationshipsFrom: [],
@@ -383,29 +470,13 @@ describe('People Graph API Route', () => {
       const body = await response.json();
 
       expect(response.status).toBe(200);
-      // Should have 2 nodes: person-1 (center) and user
+      // Only the center person and the display-only user node; the
+      // legacy field must not fabricate any edges.
       expect(body.nodes).toHaveLength(2);
-      // Should have 2 edges: person-1 -> user and user -> person-1
-      expect(body.edges).toHaveLength(2);
-      expect(body.edges).toContainEqual({
-        source: 'person-1',
-        target: 'user-user123',
-        type: 'family',
-        color: '#FF0000',
-        sourceLabel: 'Alice Smith',
-        targetLabel: 'You',
-      });
-      expect(body.edges).toContainEqual({
-        source: 'user-user123',
-        target: 'person-1',
-        type: 'family',
-        color: '#FF0000',
-        sourceLabel: 'You',
-        targetLabel: 'Alice Smith',
-      });
+      expect(body.edges).toHaveLength(0);
     });
 
-    it('should create both user relationship edges when inverse is null (symmetric fallback)', async () => {
+    it('should create both edges for a stored row when inverse is null (symmetric fallback)', async () => {
       const request = new NextRequest(
         'http://localhost:3000/api/people/person-1/graph',
       );
@@ -415,13 +486,26 @@ describe('People Graph API Route', () => {
         name: 'Alice',
         surname: 'Smith',
         nickname: null,
-        relationshipToUser: {
-          label: 'Relative',
-          color: '#6366F1',
-          inverse: null,
-        },
         groups: [],
-        relationshipsFrom: [],
+        relationshipsFrom: [
+          {
+            personId: 'person-1',
+            relatedPersonId: 'person-2',
+            relationshipType: {
+              label: 'Relative',
+              color: '#6366F1',
+              inverse: null,
+            },
+            relatedPerson: {
+              id: 'person-2',
+              name: 'Bob',
+              surname: 'Johnson',
+              nickname: null,
+              groups: [],
+              relationshipsFrom: [],
+            },
+          },
+        ],
       };
 
       personFindUnique.mockResolvedValue(mockPerson);
@@ -432,24 +516,24 @@ describe('People Graph API Route', () => {
       const body = await response.json();
 
       expect(response.status).toBe(200);
-      expect(body.nodes).toHaveLength(2);
-      // Should have 2 edges even with null inverse: person -> user and user -> person
+      expect(body.nodes).toHaveLength(3);
+      // Should have 2 edges even with null inverse: forward and fallback inverse
       expect(body.edges).toHaveLength(2);
       expect(body.edges).toContainEqual({
         source: 'person-1',
-        target: 'user-user123',
+        target: 'person-2',
         type: 'Relative',
         color: '#6366F1',
         sourceLabel: 'Alice Smith',
-        targetLabel: 'You',
+        targetLabel: 'Bob Johnson',
       });
       // Inverse edge falls back to type itself
       expect(body.edges).toContainEqual({
-        source: 'user-user123',
+        source: 'person-2',
         target: 'person-1',
         type: 'Relative',
         color: '#6366F1',
-        sourceLabel: 'You',
+        sourceLabel: 'Bob Johnson',
         targetLabel: 'Alice Smith',
       });
     });

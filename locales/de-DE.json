@@ -97,6 +97,22 @@
         "warning": "An deine neue Adresse wird eine Bestätigungs-E-Mail gesendet. Du wirst abgemeldet und kannst dich erst wieder anmelden, nachdem du deine neue E-Mail verifiziert hast.",
         "cancel": "Abbrechen",
         "confirm": "Bestätigen & Abmelden"
+      },
+      "selfPerson": {
+        "title": "Ihre Kontaktkarte",
+        "description": "Verknupfen Sie den Kontakt, der Sie darstellt. Beziehungen, die Sie betreffen, werden dann von diesem Kontakt aus angezeigt, und er kann wie jeder andere Kontakt geteilt und synchronisiert werden.",
+        "currentlyLinked": "Derzeit verknupft:",
+        "notLinked": "Noch ist kein Kontakt als Sie verknupft.",
+        "pickerLabel": "Kontakt, der Sie sind",
+        "pickerPlaceholder": "Suchen Sie Ihren Kontakt...",
+        "linkButton": "Kontakt verknupfen",
+        "unlinkButton": "Verknupfung aufheben",
+        "createButton": "Einen Kontakt fur mich erstellen",
+        "createNameLabel": "Vorname",
+        "createSurnameLabel": "Nachname",
+        "createSubmit": "Erstellen und verknupfen",
+        "successUpdate": "Ihre Kontaktverknupfung wurde aktualisiert",
+        "errorUpdate": "Ihre Kontaktverknupfung konnte nicht aktualisiert werden"
       }
     },
     "appearance": {
@@ -1743,7 +1759,15 @@
     "person": "Person",
     "relatedPerson": "Zugehörige Person",
     "type": "Typ",
-    "noRelationships": "Keine Beziehungen gefunden"
+    "noRelationships": "Keine Beziehungen gefunden",
+    "pathFinder": {
+      "title": "Beziehung finden zu...",
+      "placeholder": "Suchen Sie eine Person...",
+      "findButton": "Weg finden",
+      "pathLength": "Kurzester Weg: {count} Schritt(e)",
+      "noPath": "Es wurde kein Beziehungsweg zu {name} gefunden.",
+      "error": "Der Beziehungsweg konnte nicht gesucht werden"
+    }
   },
   "importantDates": {
     "title": "Wichtige Termine",

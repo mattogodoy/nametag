@@ -237,11 +237,13 @@ export const GET = withLogging(async function GET(request: Request) {
       }
     }
 
-    // Process contact reminders
+    // Process contact reminders. The self person is excluded: a user
+    // does not need a reminder to keep in touch with themself.
     const peopleWithContactReminders = await prisma.person.findMany({
       where: {
         contactReminderEnabled: true,
         deletedAt: null,
+        linkedAsSelfBy: { none: {} },
       },
       include: {
         user: {

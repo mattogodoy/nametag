@@ -84,7 +84,7 @@ Adds a new person. Can include group memberships, important dates, multi-value c
 | `gender` | string or null | |
 | `anniversary`, `lastContact` | ISO date string or null | |
 | `notes` | string or null | Markdown, up to 10,000 characters. |
-| `relationshipToUserId` | string or null | ID of a relationship type describing how this person relates to you. |
+| `relationshipToUserId` | string or null | ID of a relationship type describing how this person relates to you. Stored as a regular relationship between this person and your contact card (see [Your contact card](/api/user/#your-contact-card)); responses derive the value back from that relationship. |
 | `connectedThroughId` | string | If set, creates a person-to-person relationship instead of a relationship to you. |
 | `groupIds` | string[] | Group IDs to add this person to. |
 | `importantDates` | array | See [Important dates](#important-dates) below. |
@@ -354,6 +354,45 @@ curl https://your-instance.example.com/api/people/clx1/graph \
   "edges": []
 }
 ```
+
+## Find the relationship path between two people
+
+```
+GET /api/people/{id}/path?targetId={otherId}
+```
+
+Finds the shortest chain of relationships connecting two people in your network, for example "Ada is the cousin of your niece". Both people must belong to you and must not be deleted. The chain can pass through any person in your network, including your own contact card, because your relationships are stored as regular relationships with that card.
+
+**Query parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `targetId` | string | Required. The ID of the person to find a path to. |
+
+```bash
+curl "https://your-instance.example.com/api/people/clx1/path?targetId=clx2" \
+  -H "Authorization: Bearer <redacted>"
+```
+
+When a path exists, `length` is the number of relationship steps and each step names the relationship type in the direction of travel (travelling against a stored relationship reports its inverse type):
+
+```json
+{
+  "found": true,
+  "length": 2,
+  "nodes": [
+    { "id": "clx1", "label": "Ada Lovelace" },
+    { "id": "clx3", "label": "Charles Babbage" },
+    { "id": "clx2", "label": "Anne Isabella Milbanke" }
+  ],
+  "steps": [
+    { "from": { "id": "clx1", "label": "Ada Lovelace" }, "to": { "id": "clx3", "label": "Charles Babbage" }, "label": "Colleague" },
+    { "from": { "id": "clx3", "label": "Charles Babbage" }, "to": { "id": "clx2", "label": "Anne Isabella Milbanke" }, "label": "Spouse" }
+  ]
+}
+```
+
+When the two people are not connected, the response is `{ "found": false }`. Asking for the path from a person to themselves returns `found: true` with `length: 0`. Returns `400` when `targetId` is missing, `404` when either person does not exist.
 
 ## Duplicate detection and merge
 

@@ -97,6 +97,22 @@
         "warning": "Un e-mail de vérification sera envoyé à votre nouvelle adresse. Vous serez déconnecté et ne pourrez pas vous reconnecter avant de l'avoir vérifiée.",
         "cancel": "Annuler",
         "confirm": "Confirmer et se déconnecter"
+      },
+      "selfPerson": {
+        "title": "Votre fiche de contact",
+        "description": "Associez le contact qui vous represente. Les relations qui vous concernent seront alors affichees depuis ce contact, et il pourra etre partage et synchronise comme tout autre contact.",
+        "currentlyLinked": "Actuellement associe :",
+        "notLinked": "Aucun contact n'est encore associe a vous.",
+        "pickerLabel": "Contact qui est vous",
+        "pickerPlaceholder": "Recherchez votre contact...",
+        "linkButton": "Associer le contact",
+        "unlinkButton": "Dissocier",
+        "createButton": "Creer un contact pour moi",
+        "createNameLabel": "Prenom",
+        "createSurnameLabel": "Nom",
+        "createSubmit": "Creer et associer",
+        "successUpdate": "Votre lien de contact a ete mis a jour",
+        "errorUpdate": "Impossible de mettre a jour votre lien de contact"
       }
     },
     "appearance": {
@@ -1743,7 +1759,15 @@
     "person": "Personne",
     "relatedPerson": "Personne liée",
     "type": "Type",
-    "noRelationships": "Aucune relation trouvée"
+    "noRelationships": "Aucune relation trouvée",
+    "pathFinder": {
+      "title": "Trouver la relation avec...",
+      "placeholder": "Recherchez une personne...",
+      "findButton": "Trouver le chemin",
+      "pathLength": "Chemin le plus court : {count} etape(s)",
+      "noPath": "Aucun chemin de relation vers {name} n'a ete trouve.",
+      "error": "Impossible de rechercher un chemin de relation"
+    }
   },
   "importantDates": {
     "title": "Dates importantes",

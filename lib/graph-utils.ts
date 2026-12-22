@@ -163,3 +163,34 @@ export function userToGraphNode(id: string, isCenter = false, photo?: string | n
     photo: photo || undefined,
   };
 }
+
+/**
+ * The single builder for a graph edge list: person-to-person
+ * Relationship rows as directed edges (each relationship contributes
+ * its stored direction and its inverse). Edges are deduplicated by
+ * source, target and type, matching the deduplication the graph
+ * routes used to do inline.
+ *
+ * Relationships to the user need no special handling here (issue
+ * #71): they are ordinary rows between a person and the user's self
+ * person, so they arrive through the same stored rows as every other
+ * relationship.
+ */
+export function buildGraphEdges(input: {
+  relationships: RelationshipWithInverse[];
+}): GraphEdge[] {
+  const deduped = new Map<string, GraphEdge>();
+  const add = (edge: GraphEdge | undefined) => {
+    if (!edge) {
+      return;
+    }
+    deduped.set(`${edge.source}-${edge.target}-${edge.type}`, edge);
+  };
+
+  for (const relationship of input.relationships) {
+    add(relationshipToGraphEdge(relationship));
+    add(inverseRelationshipToGraphEdge(relationship));
+  }
+
+  return [...deduped.values()];
+}

@@ -6,6 +6,7 @@ import { canCreateResource, getUserUsage } from '@/lib/billing';
 import { isSaasMode } from '@/lib/features';
 import { formatCanonicalName } from '@/lib/nameUtils';
 import { validateRawValue } from '@/lib/customFields/values';
+import { setUserRelationship } from '@/lib/services/user-relationship';
 import type { CustomFieldType, ReminderIntervalUnit } from '@prisma/client';
 
 import { z } from 'zod';
@@ -345,9 +346,16 @@ export const POST = withAuth(async (request, session) => {
             contactReminderEnabled: person.contactReminderEnabled ?? false,
             contactReminderInterval: person.contactReminderInterval,
             contactReminderIntervalUnit: (person.contactReminderIntervalUnit as ReminderIntervalUnit) ?? undefined,
-            relationshipToUserId,
           },
         });
+
+        // The imported relationship to the user becomes Relationship
+        // rows with the self person (issue #71); the legacy column is
+        // never written.
+        if (relationshipToUserId) {
+          await setUserRelationship(session.user.id, newPerson.id, relationshipToUserId);
+        }
+
         personId = newPerson.id;
         personIdMap.set(person.id, newPerson.id);
       }

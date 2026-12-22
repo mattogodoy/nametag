@@ -84,7 +84,7 @@ export function sharedSchemas(): Record<string, unknown> {
         nickname: { type: ['string', 'null'] },
         lastContact: { type: ['string', 'null'], format: 'date-time', description: 'Date of last contact' },
         notes: { type: ['string', 'null'], description: 'Markdown-formatted notes' },
-        relationshipToUserId: { type: ['string', 'null'], description: 'ID of the relationship type to the user' },
+        relationshipToUserId: { type: ['string', 'null'], description: 'Deprecated: ID of the relationship type to the user. On write the value is converted into a Relationship row between the person and the user\'s self person and is not stored; on read it is derived from that row. The underlying column will be dropped in a future release.', deprecated: true },
         contactReminderEnabled: { type: 'boolean' },
         contactReminderInterval: { type: ['integer', 'null'], minimum: 1, maximum: 99 },
         contactReminderIntervalUnit: {
@@ -350,6 +350,7 @@ export function sharedSchemas(): Record<string, unknown> {
           description: 'Null means the user has not picked a mode yet (defaults to individuals at render time)',
         },
         emailVerified: { type: 'boolean' },
+        selfPersonId: { type: ['string', 'null'], description: 'ID of the Person linked as this user ("me"), or null when no person is linked' },
         defaultReminderLeadDays: {
           type: 'integer',
           description: 'Days before an important date its reminder fires. 0 means the day of the event only.',
