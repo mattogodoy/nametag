@@ -61,6 +61,12 @@ Switching providers (or changing `GEOCODER_URL`) doesn't retry addresses the pre
 - With Photon, Nametag calls `/api` with `limit=1` and free text only, with and without the second address line. It skips Photon's structured endpoint because that endpoint needs the house number in a separate field and the country as an ISO code, which Nametag addresses don't guarantee.
 - Every request, with either provider, goes through the same queue at about one request per second.
 
+If your contacts are in one country, [GridPin](https://gridpin.dev/geocoding-server) is a lighter option: an open-source geocoder that runs from a single country file and answers in the Nominatim format Nametag reads. It only knows addresses in that country, so check the [list of countries](https://gridpin.dev/countries) first. With a container named `gridpin` on the same Docker network:
+
+```bash
+GEOCODER_URL=http://gridpin:8080
+```
+
 ## Disabling geocoding entirely
 
 To turn off address geocoding instance-wide, regardless of individual user settings:
