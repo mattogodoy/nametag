@@ -89,7 +89,8 @@ If `DATABASE_URL` is set, it takes precedence over the individual `DB_*` variabl
 | `OIDC_DISPLAY_NAME` | Label shown on the SSO login button | `SSO` |
 | `DISABLE_PASSWORD_LOGIN` | Hide the password form, requires OIDC to be fully configured | `false` |
 | `DISABLE_REGISTRATION` | Disable registration after the first user | `false` |
-| `GEOCODER_URL` | Nominatim-compatible geocoder used to place addresses on the map | `https://nominatim.openstreetmap.org` |
+| `GEOCODER_URL` | Geocoder used to place addresses on the map | `https://nominatim.openstreetmap.org` |
+| `GEOCODER_PROVIDER` | API spoken by `GEOCODER_URL`: `nominatim` or `photon` (see [Map & Geocoding](/self-hosting/map-geocoding/)) | `nominatim` |
 | `DISABLE_GEOCODING` | Disable all address geocoding instance-wide | `false` |
 | `REDIS_URL` | Redis connection URL | Not set (in-memory fallback) |
 | `REDIS_PASSWORD` | Redis authentication password | Not set |

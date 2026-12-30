@@ -22,22 +22,56 @@ export class GeocodingProviderError extends Error {
 
 const nominatimResponseSchema = z.array(z.object({ lat: z.string(), lon: z.string() }));
 
+// Photon answers with GeoJSON. Coordinates are [lon, lat], in that order.
+const photonResponseSchema = z.object({
+  features: z.array(
+    z.object({ geometry: z.object({ coordinates: z.tuple([z.number(), z.number()]).rest(z.number()) }) })
+  ),
+});
+
 // Identify ourselves to the provider, required by the OSM Nominatim usage policy.
 const USER_AGENT = 'Nametag (+https://github.com/mattogodoy/nametag)';
+
+function toResult(latitude: number, longitude: number): GeocodeResult | null {
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+  return { latitude, longitude };
+}
+
+function parseNominatim(body: unknown): GeocodeResult | null {
+  const parsed = nominatimResponseSchema.safeParse(body);
+  if (!parsed.success || parsed.data.length === 0) return null;
+  return toResult(Number.parseFloat(parsed.data[0].lat), Number.parseFloat(parsed.data[0].lon));
+}
+
+function parsePhoton(body: unknown): GeocodeResult | null {
+  const parsed = photonResponseSchema.safeParse(body);
+  if (!parsed.success || parsed.data.features.length === 0) return null;
+  const [longitude, latitude] = parsed.data.features[0].geometry.coordinates;
+  return toResult(latitude, longitude);
+}
+
+/** Builds the request URL for the configured provider's search endpoint. */
+function buildSearchUrl(params: URLSearchParams): string {
+  const base = env.GEOCODER_URL.replace(/\/+$/, '');
+  params.set('limit', '1');
+  if (env.GEOCODER_PROVIDER === 'photon') {
+    return `${base}/api?${params.toString()}`;
+  }
+  params.set('format', 'jsonv2');
+  return `${base}/search?${params.toString()}`;
+}
 
 // Every HTTP request goes through the rate-limit queue individually. Wrapping
 // anything coarser (a whole address, which may need a structured attempt plus
 // a free-text fallback) lets bursts of back-to-back requests through and gets
 // the instance 429-banned by the public Nominatim.
 async function search(params: URLSearchParams): Promise<GeocodeResult | null> {
-  params.set('format', 'jsonv2');
-  params.set('limit', '1');
-  const base = env.GEOCODER_URL.replace(/\/+$/, '');
+  const url = buildSearchUrl(params);
 
   return enqueueGeocodeRequest(async () => {
     let response: Response;
     try {
-      response = await fetch(`${base}/search?${params.toString()}`, {
+      response = await fetch(url, {
         headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
       });
     } catch (error) {
@@ -50,24 +84,16 @@ async function search(params: URLSearchParams): Promise<GeocodeResult | null> {
       throw new GeocodingProviderError(`Geocoder responded with status ${response.status}`, response.status);
     }
 
-    const parsed = nominatimResponseSchema.safeParse(await response.json());
-    if (!parsed.success || parsed.data.length === 0) {
-      return null;
-    }
-
-    const latitude = Number.parseFloat(parsed.data[0].lat);
-    const longitude = Number.parseFloat(parsed.data[0].lon);
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-      return null;
-    }
-    return { latitude, longitude };
+    const body: unknown = await response.json();
+    return env.GEOCODER_PROVIDER === 'photon' ? parsePhoton(body) : parseNominatim(body);
   });
 }
 
 /**
- * Geocode an address against the configured Nominatim-compatible provider.
- * Tries a structured query first, then falls back to free text, which copes
- * better with unusual formats. Returns null when the provider finds nothing.
+ * Geocode an address against the configured provider (Nominatim or Photon).
+ * With Nominatim, tries a structured query first, then falls back to free
+ * text, which copes better with unusual formats. Photon only gets free text
+ * (see below). Returns null when the provider finds nothing.
  */
 export async function geocodeAddress(address: AddressFields): Promise<GeocodeResult | null> {
   const line2 = address.streetLine2?.trim() || null;
@@ -99,7 +125,12 @@ export async function geocodeAddress(address: AddressFields): Promise<GeocodeRes
   if (address.postalCode) structured.set('postalcode', address.postalCode);
   if (address.country) structured.set('country', address.country);
 
-  if ([...structured.keys()].length > 0) {
+  // Photon skips this step. Its /structured endpoint wants the house number
+  // in a separate field (a combined "77 Main St" only matches the street, and
+  // that coarse hit would stop the cascade), and it returns nothing at all
+  // when country is a name instead of an ISO code. Its free-text search
+  // handles whole addresses well.
+  if (env.GEOCODER_PROVIDER !== 'photon' && [...structured.keys()].length > 0) {
     const result = await attempt(structured);
     if (result) return result;
   }

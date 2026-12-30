@@ -25,7 +25,7 @@ This requires no setup and works out of the box. It's rate-limited and intended 
 
 ## Running your own geocoder
 
-Point `GEOCODER_URL` at any Nominatim-compatible endpoint, including a self-hosted [Nominatim](https://nominatim.org/) or [Photon](https://photon.komoot.io/) instance:
+Point `GEOCODER_URL` at any server that implements the [Nominatim API](https://nominatim.org/release-docs/latest/api/Search/), such as a self-hosted [Nominatim](https://nominatim.org/) instance:
 
 ```bash
 GEOCODER_URL=https://nominatim.yourdomain.com
@@ -37,7 +37,29 @@ This is worth doing if:
 - You'd rather keep contact addresses from leaving your own infrastructure
 - You're hitting rate limits on the public instance regularly
 
-Self-hosting Nominatim requires downloading OpenStreetMap data for the regions you care about and is a heavier piece of infrastructure than Nametag itself; consult the [Nominatim installation docs](https://nominatim.org/release-docs/latest/admin/Installation/) if you go this route. Photon is somewhat lighter to run if a smaller feature set is acceptable.
+Self-hosting Nominatim requires downloading OpenStreetMap data for the regions you care about and is a heavier piece of infrastructure than Nametag itself; consult the [Nominatim installation docs](https://nominatim.org/release-docs/latest/admin/Installation/) if you go this route.
+
+## Using Photon
+
+[Photon](https://photon.komoot.io/) is an open-source geocoder built on OpenStreetMap data. It's lighter to self-host than Nominatim, and some services host it for you. Photon has its own API, so set `GEOCODER_PROVIDER` as well as the URL:
+
+```bash
+GEOCODER_URL=https://photon.yourdomain.com
+GEOCODER_PROVIDER=photon
+```
+
+`GEOCODER_URL` is the base address of the Photon server, without `/api` at the end. Nametag adds the path itself.
+
+The public demo at `photon.komoot.io` works for trying this out, but komoot asks that it only be used for occasional searches, so run your own instance or use a hosted service for real use.
+
+Switching providers (or changing `GEOCODER_URL`) doesn't retry addresses the previous geocoder couldn't find. They stay marked as failed until the address is edited. Addresses that were already placed on the map keep their location.
+
+## Technical details
+
+- `GEOCODER_PROVIDER` accepts `nominatim` (the default) or `photon`. Any other value stops the app at startup.
+- With Nominatim, Nametag calls `/search` with `format=jsonv2&limit=1`. It tries a structured query first (street, city, state, postal code and country as separate fields), then free text with and without the second address line.
+- With Photon, Nametag calls `/api` with `limit=1` and free text only, with and without the second address line. It skips Photon's structured endpoint because that endpoint needs the house number in a separate field and the country as an ISO code, which Nametag addresses don't guarantee.
+- Every request, with either provider, goes through the same queue at about one request per second.
 
 If your contacts are in one country, [GridPin](https://gridpin.dev/geocoding-server) is a lighter option: an open-source geocoder that runs from a single country file and answers in the Nominatim format Nametag reads. It only knows addresses in that country, so check the [list of countries](https://gridpin.dev/countries) first. With a container named `gridpin` on the same Docker network:
 

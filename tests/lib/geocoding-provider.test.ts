@@ -1,8 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-vi.mock('@/lib/env', () => ({
-  env: { GEOCODER_URL: 'https://geocoder.test' },
+const mockEnv = vi.hoisted(() => ({
+  GEOCODER_URL: 'https://geocoder.test',
+  GEOCODER_PROVIDER: 'nominatim' as 'nominatim' | 'photon',
 }));
+
+vi.mock('@/lib/env', () => ({ env: mockEnv }));
 
 // Run queued requests immediately: the provider routes every HTTP request
 // through the rate-limit queue, which would otherwise add real delays here.
@@ -39,6 +42,7 @@ describe('geocodeAddress', () => {
   beforeEach(() => {
     fetchMock.mockReset();
     vi.stubGlobal('fetch', fetchMock);
+    mockEnv.GEOCODER_PROVIDER = 'nominatim';
   });
 
   it('sends a structured query with a User-Agent and returns coordinates', async () => {
@@ -185,5 +189,82 @@ describe('geocodeAddress', () => {
       geocodeAddress({ ...address, streetLine2: 'Suite 12' })
     ).rejects.toBeInstanceOf(GeocodingProviderError);
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+});
+
+/** Photon GeoJSON body with one point. Photon orders coordinates [lon, lat]. */
+function photonBody(lon: number, lat: number) {
+  return {
+    type: 'FeatureCollection',
+    features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [lon, lat] } }],
+  };
+}
+
+describe('geocodeAddress with GEOCODER_PROVIDER=photon', () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal('fetch', fetchMock);
+    mockEnv.GEOCODER_PROVIDER = 'photon';
+  });
+
+  it('queries /api with free text and reads [lon, lat] coordinates', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(photonBody(13.38, 52.51)));
+
+    const result = await geocodeAddress(address);
+
+    // Swapping the coordinate order would give latitude 13.38 here.
+    expect(result).toEqual({ latitude: 52.51, longitude: 13.38 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url.startsWith('https://geocoder.test/api?')).toBe(true);
+    expect(decodedUrl(url)).toContain('q=123 Main St, Springfield, IL, 62701, US');
+    expect(url).toContain('limit=1');
+    expect(url).not.toContain('format=');
+    expect(url).not.toContain('street=');
+    const headers = init.headers as Record<string, string>;
+    expect(headers['User-Agent']).toContain('Nametag');
+  });
+
+  it('never calls the Nominatim /search endpoint', async () => {
+    fetchMock.mockImplementation(async () => jsonResponse({ type: 'FeatureCollection', features: [] }));
+
+    await geocodeAddress({ ...address, streetLine2: 'Apt 4' });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    for (const [url] of fetchMock.mock.calls as [string][]) {
+      expect(url).toContain('/api?');
+      expect(url).not.toContain('/search?');
+    }
+  });
+
+  it('retries without the second line when the first free-text query finds nothing', async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ type: 'FeatureCollection', features: [] }))
+      .mockResolvedValueOnce(jsonResponse(photonBody(2.5, 1.5)));
+
+    const result = await geocodeAddress({ ...address, streetLine2: 'Apt 4' });
+
+    expect(result).toEqual({ latitude: 1.5, longitude: 2.5 });
+    const [firstUrl] = fetchMock.mock.calls[0] as [string];
+    const [secondUrl] = fetchMock.mock.calls[1] as [string];
+    expect(decodedUrl(firstUrl)).toContain('Apt 4');
+    expect(decodedUrl(secondUrl)).not.toContain('Apt 4');
+  });
+
+  it('returns null for an empty FeatureCollection', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ type: 'FeatureCollection', features: [] }));
+    expect(await geocodeAddress(address)).toBeNull();
+  });
+
+  it('returns null when given a Nominatim-style body', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse([{ lat: '1.5', lon: '2.5' }]));
+    expect(await geocodeAddress(address)).toBeNull();
+  });
+
+  it('throws GeocodingProviderError on HTTP errors', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ message: 'not found' }, 404));
+    await expect(geocodeAddress(address)).rejects.toBeInstanceOf(GeocodingProviderError);
   });
 });
