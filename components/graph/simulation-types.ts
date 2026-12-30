@@ -11,6 +11,8 @@ export interface PersonSimNode extends SimulationNodeDatum {
   colors: string[];
   isCenter: boolean;
   photo?: string | null;
+  /** Middle of this person's group area, relative to the canvas center, and how firmly it pulls. */
+  anchor?: { x: number; y: number; strength: number };
 }
 
 export interface BubbleSimNode extends SimulationNodeDatum {
