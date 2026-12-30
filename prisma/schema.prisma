@@ -725,6 +725,9 @@ model PersonAddress {
   geocodedAt    DateTime?
   geocodeStatus String?   // "pending" | "success" | "failed" | "disabled"
   geocodeHash   String?   // SHA-256 of normalized address fields at geocode time
+  geocodeSource   String?   // Hash of the geocoder that gave the current failure
+  geocodeAttempts Int       @default(0) // Temporary failures in a row
+  geocodeRetryAt  DateTime? // Not looked up again before this, unless the geocoder changes
   createdAt   DateTime @default(now())
 
   // Relations
@@ -785,12 +788,16 @@ model PersonLocation {
 // GeocodeCache - Caches geocoder lookups by normalized-address hash.
 // Needed because person updates recreate PersonAddress rows (deleteMany + create
 // in lib/services/person.ts), which would otherwise wipe geocode results and
-// re-hit the provider on every edit. Failed lookups are cached too.
+// re-hit the provider on every edit. Failed lookups are cached too, but only
+// until expiresAt and only for the geocoder that gave them. Successful ones
+// never expire: refreshing could move or lose a correct location.
 model GeocodeCache {
   hash      String   @id
   latitude  Decimal? @db.Decimal(10, 8)
   longitude Decimal? @db.Decimal(11, 8)
   status    String   // "success" | "failed"
+  source    String?  // Hash of the geocoder that answered
+  expiresAt DateTime? // Failures only
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

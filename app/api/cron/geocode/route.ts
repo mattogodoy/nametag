@@ -9,6 +9,7 @@ import { hasValidBearerSecret } from '@/lib/shared-secret';
 import { createModuleLogger, securityLogger } from '@/lib/logger';
 import { updateContext } from '@/lib/logging/context';
 import { geocodeSingleAddress } from '@/lib/geocoding/geocode-person';
+import { currentGeocoderSource, dueForGeocoding } from '@/lib/geocoding/retry-policy';
 
 const log = createModuleLogger('cron-geocode');
 
@@ -53,10 +54,11 @@ export const GET = withLogging(async function GET(request: Request) {
 
     const addresses = await prisma.personAddress.findMany({
       where: {
-        OR: [{ geocodeStatus: null }, { geocodeStatus: 'pending' }],
+        ...dueForGeocoding(currentGeocoderSource(), new Date()),
         person: { deletedAt: null, user: { geocodingEnabled: true } },
       },
-      orderBy: { createdAt: 'asc' },
+      // Never tried first, so addresses that keep failing can't hold up new ones.
+      orderBy: [{ geocodeRetryAt: { sort: 'asc', nulls: 'first' } }, { createdAt: 'asc' }],
       take: BATCH_SIZE,
     });
 

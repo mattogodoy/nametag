@@ -86,10 +86,33 @@ describe('geocodeAddress', () => {
     await expect(geocodeAddress(address)).rejects.toBeInstanceOf(GeocodingProviderError);
   });
 
-  it('returns null on malformed provider payloads', async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse({ unexpected: true }));
-    fetchMock.mockResolvedValueOnce(jsonResponse({ unexpected: true }));
-    expect(await geocodeAddress(address)).toBeNull();
+  it.each([
+    ['an error in a 200 response', () => jsonResponse({ error: 'quota exceeded' })],
+    ['coordinates that are not numbers', () => jsonResponse([{ lat: 'n/a', lon: 'n/a' }])],
+    ['an HTML page', () => new Response('<html>maintenance</html>')],
+  ])('does not mistake %s for "not found"', async (_name, response) => {
+    fetchMock.mockImplementation(async () => response());
+    await expect(geocodeAddress(address)).rejects.toBeInstanceOf(GeocodingProviderError);
+  });
+
+  it('gives up on a geocoder that never answers, without trying the fallbacks', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() =>
+      AbortSignal.abort(new DOMException('timed out', 'TimeoutError'))
+    );
+    // Like the real fetch: hangs until its signal aborts.
+    fetchMock.mockImplementation(
+      (_url: string, init?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          if (init?.signal?.aborted) reject(init.signal.reason);
+        })
+    );
+
+    const error = await geocodeAddress(address).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(GeocodingProviderError);
+    expect((error as GeocodingProviderError).timedOut).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    timeout.mockRestore();
   });
 
   it('falls back to free-text when the structured query fails transiently', async () => {
@@ -258,9 +281,9 @@ describe('geocodeAddress with GEOCODER_PROVIDER=photon', () => {
     expect(await geocodeAddress(address)).toBeNull();
   });
 
-  it('returns null when given a Nominatim-style body', async () => {
+  it('does not mistake a Nominatim-style body for "not found"', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse([{ lat: '1.5', lon: '2.5' }]));
-    expect(await geocodeAddress(address)).toBeNull();
+    await expect(geocodeAddress(address)).rejects.toBeInstanceOf(GeocodingProviderError);
   });
 
   it('throws GeocodingProviderError on HTTP errors', async () => {
