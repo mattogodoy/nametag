@@ -44,6 +44,7 @@ interface RelationshipType {
 
 interface PeopleListClientProps {
   people: PersonRow[];
+  selfPersonId?: string | null;
   totalCount: number;
   currentPage: number;
   totalPages: number;
@@ -67,6 +68,7 @@ interface PeopleListClientProps {
     lastContact: string;
     actions: string;
     indirect: string;
+    you: string;
     orphanWarning: string;
     showing: string;
     page: string;
@@ -92,12 +94,16 @@ function NameCell({
   isOrphan,
   orphanWarning,
   displayNameOverride,
+  isSelf,
+  youLabel,
 }: {
   href: string;
   label: string;
   isOrphan: boolean;
   orphanWarning: string;
   displayNameOverride?: string | null;
+  isSelf?: boolean;
+  youLabel?: string;
 }) {
   return (
     <div>
@@ -105,6 +111,11 @@ function NameCell({
         <Link href={href} className="text-primary hover:underline font-medium">
           {label}
         </Link>
+        {isSelf && youLabel && (
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary/30">
+            {youLabel}
+          </span>
+        )}
         {isOrphan && (
           <span className="relative group cursor-help">
             <span className="text-yellow-500">{'⚠️'}</span>
@@ -126,6 +137,7 @@ function NameCell({
 
 export default function PeopleListClient({
   people,
+  selfPersonId,
   totalCount,
   currentPage,
   totalPages,
@@ -429,6 +441,8 @@ export default function PeopleListClient({
                         isOrphan={isOrphan}
                         orphanWarning={tt.orphanWarning}
                         displayNameOverride={person.displayNameOverride}
+                        isSelf={person.id === selfPersonId}
+                        youLabel={tt.you}
                       />
                     </td>
                     <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap">
@@ -438,6 +452,8 @@ export default function PeopleListClient({
                         isOrphan={isOrphan}
                         orphanWarning={tt.orphanWarning}
                         displayNameOverride={person.displayNameOverride}
+                        isSelf={person.id === selfPersonId}
+                        youLabel={tt.you}
                       />
                     </td>
                     <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-foreground">

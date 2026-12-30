@@ -6,6 +6,7 @@ import PersonForm from '@/components/PersonForm';
 import Navigation from '@/components/Navigation';
 import { formatGraphName } from '@/lib/nameUtils';
 import { canEnableReminder } from '@/lib/billing/subscription';
+import { getSelfPersonId } from '@/lib/services/self-person';
 import { getTranslations } from 'next-intl/server';
 import { getUserDisplayPreferences } from '@/lib/user-preferences';
 
@@ -105,6 +106,11 @@ export default async function EditPersonPage({
 
   const { dateFormat, nameOrder, nameDisplayFormat } = preferences;
 
+  // The self person has no relationship to the user, so its edit form
+  // hides the relationship-to-user picker (issue #71).
+  const selfPersonId = await getSelfPersonId(session.user.id);
+  const isSelfPerson = selfPersonId === person.id;
+
   return (
     <div className="min-h-screen bg-background">
       <Navigation
@@ -133,6 +139,7 @@ export default async function EditPersonPage({
           <div className="bg-surface shadow rounded-lg p-6">
             <PersonForm
               person={serializedPerson}
+              isSelfPerson={isSelfPerson}
               customFieldTemplates={customFieldTemplates}
               groups={groups}
               relationshipTypes={relationshipTypes}

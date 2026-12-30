@@ -97,6 +97,22 @@
         "warning": "En bekreftelses-e-post vil bli sendt til den nye adressen. Du blir logget ut og kan ikke logge inn igjen før du har bekreftet din nye e-post.",
         "cancel": "Avbryt",
         "confirm": "Bekreft og logg ut"
+      },
+      "selfPerson": {
+        "title": "Ditt kontaktkort",
+        "description": "Koble kontakten som representerer deg. Relasjoner som involverer deg vises deretter fra denne kontakten, og den kan deles og synkroniseres som enhver annen kontakt.",
+        "currentlyLinked": "For tiden koblet:",
+        "notLinked": "Ingen kontakt er koblet som deg ennå.",
+        "pickerLabel": "Kontakten som er deg",
+        "pickerPlaceholder": "Søk etter kontakten din...",
+        "linkButton": "Koble kontakt",
+        "unlinkButton": "Fjern kobling",
+        "createButton": "Opprett en kontakt for meg",
+        "createNameLabel": "Fornavn",
+        "createSurnameLabel": "Etternavn",
+        "createSubmit": "Opprett og koble",
+        "successUpdate": "Kontaktkoblingen din ble oppdatert",
+        "errorUpdate": "Kunne ikke oppdatere kontaktkoblingen din"
       }
     },
     "appearance": {
@@ -1743,7 +1759,15 @@
     "person": "Person",
     "relatedPerson": "Relatert person",
     "type": "Type",
-    "noRelationships": "Fant ingen relasjoner"
+    "noRelationships": "Fant ingen relasjoner",
+    "pathFinder": {
+      "title": "Finn relasjon til...",
+      "placeholder": "Søk etter en person...",
+      "findButton": "Finn vei",
+      "pathLength": "Korteste vei: {count} steg",
+      "noPath": "Ingen relasjonsvei til {name} ble funnet.",
+      "error": "Kunne ikke søke etter en relasjonsvei"
+    }
   },
   "importantDates": {
     "title": "Viktige datoer",

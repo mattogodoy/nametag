@@ -14,6 +14,11 @@ import { yearUnknownDate } from '@/lib/date-format';
 import { autoExportPerson, autoUpdatePerson } from '@/lib/carddav/auto-export';
 import { geocodePersonAddresses } from '@/lib/geocoding/geocode-person';
 import { personUpdateInclude, personDetailsInclude } from '@/lib/prisma-queries';
+import {
+  setUserRelationship,
+  attachDerivedRelationshipToUser,
+  getDerivedRelationshipToUserId,
+} from '@/lib/services/user-relationship';
 import { createModuleLogger } from '@/lib/logger';
 import { lockUserRow } from '@/lib/db/user-lock';
 import { withDeadlockRetry } from '@/lib/db/deadlock';
@@ -286,11 +291,18 @@ export async function createPerson(userId: string, data: PersonInput) {
               })),
             }
           : undefined,
-      relationshipToUser:
-        relationshipToUserId ? { connect: { id: relationshipToUserId } } : undefined,
     },
     include: personDetailsInclude(),
   });
+
+  // A relationship to the user is stored as Relationship rows with the
+  // self person (issue #71); the legacy relationshipToUserId input is
+  // converted, never stored. The returned person carries the derived
+  // relationshipToUserId / relationshipToUser values for API readers.
+  if (relationshipToUserId) {
+    await setUserRelationship(userId, person.id, relationshipToUserId);
+    await attachDerivedRelationshipToUser(userId, [person]);
+  }
 
   // Auto-export to CardDAV (background, non-blocking)
   if (cardDavSyncEnabled !== false) {
@@ -543,17 +555,20 @@ export async function updatePerson(id: string, userId: string, data: PersonUpdat
     };
   }
 
-  if (relationshipToUserId !== undefined) {
-    updateData.relationshipToUser = relationshipToUserId
-      ? { connect: { id: relationshipToUserId } }
-      : { disconnect: true };
-  }
-
   const person = await prisma.person.update({
     where: { id },
     data: updateData,
     include: personUpdateInclude(),
   });
+
+  // A relationship to the user is stored as Relationship rows with the
+  // self person (issue #71); a supplied relationshipToUserId (including
+  // an explicit null) is converted into rows, never stored. The
+  // returned person carries the derived values for API readers.
+  if (relationshipToUserId !== undefined) {
+    await setUserRelationship(userId, id, relationshipToUserId);
+    await attachDerivedRelationshipToUser(userId, [person]);
+  }
 
   // CardDAV sync — use stored value as default when input doesn't specify.
   // Skip when sync was just toggled ON: the route handler handles that
@@ -613,6 +628,13 @@ export async function deletePerson(id: string, userId: string): Promise<string |
   await prisma.person.update({
     where: { id },
     data: { deletedAt: new Date() },
+  });
+
+  // If the deleted person was the user's self person, clear the link
+  // now (at delete time) so reads never have to repair it.
+  await prisma.user.updateMany({
+    where: { id: userId, selfPersonId: id },
+    data: { selfPersonId: null },
   });
 
   return id;
@@ -719,11 +741,6 @@ export async function mergePeople(
     if ('lastContact' in overrides) {
       scalarUpdates.lastContact = overrides.lastContact ? new Date(overrides.lastContact) : null;
     }
-    if ('relationshipToUserId' in overrides) {
-      scalarUpdates.relationshipToUser = overrides.relationshipToUserId
-        ? { connect: { id: overrides.relationshipToUserId } }
-        : { disconnect: true };
-    }
   }
 
   // Auto-transfer scalar fields that are empty on target
@@ -737,8 +754,22 @@ export async function mergePeople(
       scalarUpdates[dateField] = source[dateField];
     }
   }
-  if (!('relationshipToUser' in scalarUpdates) && !target.relationshipToUserId && source.relationshipToUserId) {
-    scalarUpdates.relationshipToUser = { connect: { id: source.relationshipToUserId } };
+  // Relationships to the user live in Relationship rows with the self
+  // person (issue #71), not in a Person column, so merge resolves them
+  // through the derived values and applies the outcome after the
+  // transaction: an explicit override wins, otherwise the target keeps
+  // its own relationship and inherits the source's only when it has
+  // none.
+  const [targetUserRelationshipTypeId, sourceUserRelationshipTypeId] = await Promise.all([
+    getDerivedRelationshipToUserId(userId, targetId),
+    getDerivedRelationshipToUserId(userId, sourceId),
+  ]);
+
+  let mergedUserRelationshipTypeId: string | null | undefined;
+  if (overrides && 'relationshipToUserId' in overrides) {
+    mergedUserRelationshipTypeId = overrides.relationshipToUserId ?? null;
+  } else if (!targetUserRelationshipTypeId && sourceUserRelationshipTypeId) {
+    mergedUserRelationshipTypeId = sourceUserRelationshipTypeId;
   }
 
   // Determine groups to add
@@ -963,7 +994,17 @@ export async function mergePeople(
       where: { id: sourceId },
       data: { deletedAt: new Date() },
     });
+
+    // If the source was the user's self person, clear the link now.
+    await tx.user.updateMany({
+      where: { id: userId, selfPersonId: sourceId },
+      data: { selfPersonId: null },
+    });
   }));
+
+  if (mergedUserRelationshipTypeId !== undefined) {
+    await setUserRelationship(userId, targetId, mergedUserRelationshipTypeId);
+  }
 
   log.info({ targetId, sourceId, userId }, 'Successfully merged contacts');
 

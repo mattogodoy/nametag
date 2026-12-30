@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { findPersonWithDetails } from '@/lib/prisma-queries';
 import { updatePerson, deletePerson } from '@/lib/services/person';
+import { attachDerivedRelationshipToUser } from '@/lib/services/user-relationship';
 import { updatePersonSchema, deletePersonSchema, validateRequest } from '@/lib/validations';
 import { apiResponse, handleApiError, parseRequestBody, withAuth } from '@/lib/api-utils';
 import { apiError } from '@/lib/api-errors';
@@ -23,6 +24,10 @@ export const GET = withAuth(async (_request, session, context) => {
     if (!person) {
       return apiResponse.notFound('Person not found');
     }
+
+    // relationshipToUserId / relationshipToUser are derived from the
+    // stored relationship rows with the self person (issue #71).
+    await attachDerivedRelationshipToUser(session.user.id, [person]);
 
     return apiResponse.ok({ person });
   } catch (error) {
@@ -208,6 +213,12 @@ export const DELETE = withAuth(async (request, session, context) => {
         data: {
           deletedAt: new Date(),
         },
+      });
+
+      // If one of the orphans was the user's self person, clear the link.
+      await prisma.user.updateMany({
+        where: { id: session.user.id, selfPersonId: { in: orphanIds } },
+        data: { selfPersonId: null },
       });
     }
 

@@ -45,6 +45,12 @@ vi.mock('../../lib/auth', () => ({
   ),
 }));
 
+vi.mock('../../lib/services/user-relationship', () => ({
+  setUserRelationship: vi.fn(() => Promise.resolve()),
+  getDerivedRelationshipToUserId: vi.fn(() => Promise.resolve(null)),
+  attachDerivedRelationshipToUser: vi.fn(() => Promise.resolve()),
+}));
+
 vi.mock('../../lib/carddav/delete-contact', () => ({
   deleteFromCardDav: mocks.deleteFromCardDav,
 }));

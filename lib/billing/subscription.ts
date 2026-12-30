@@ -66,9 +66,10 @@ export async function getUserSubscription(
 export async function getUserUsage(userId: string): Promise<UserUsage> {
   const [peopleCount, groupsCount, importantDateReminders, contactReminders, customFieldTemplatesCount] =
     await Promise.all([
-      // Count people
+      // Count people. The self person is excluded: it represents the
+      // user themself, so it must not use up a plan slot (issue #71).
       prisma.person.count({
-        where: { userId, deletedAt: null },
+        where: { userId, deletedAt: null, linkedAsSelfBy: { none: {} } },
       }),
       // Count groups
       prisma.group.count({
@@ -82,12 +83,15 @@ export async function getUserUsage(userId: string): Promise<UserUsage> {
           deletedAt: null,
         },
       }),
-      // Count contact reminders (people with contactReminderEnabled)
+      // Count contact reminders (people with contactReminderEnabled).
+      // The self person never generates contact reminders, so it is
+      // excluded here too.
       prisma.person.count({
         where: {
           userId,
           contactReminderEnabled: true,
           deletedAt: null,
+          linkedAsSelfBy: { none: {} },
         },
       }),
       // Count custom field templates

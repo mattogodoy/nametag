@@ -6,7 +6,7 @@
  * - Per-contact relationship overrides
  * - __none__ sentinel preventing assignment even with global set
  * - Invalid relationship type IDs (wrong user) are ignored
- * - No relationship fields = no person.update for relationship
+ * - No relationship fields = no relationship conversion
  * - Works with soft-deleted person restoration
  */
 
@@ -30,6 +30,7 @@ const mocks = vi.hoisted(() => ({
   createPersonFromVCardData: vi.fn(),
   restorePersonFromVCardData: vi.fn(),
   rawFindMany: vi.fn(),
+  setUserRelationship: vi.fn(() => Promise.resolve()),
 }));
 
 vi.mock('@/lib/auth');
@@ -59,6 +60,12 @@ vi.mock('@/lib/prisma', () => ({
   prismaIncludingDeleted: {
     person: { findMany: mocks.rawFindMany },
   },
+}));
+
+vi.mock('@/lib/services/user-relationship', () => ({
+  setUserRelationship: mocks.setUserRelationship,
+  getDerivedRelationshipToUserId: vi.fn(() => Promise.resolve(null)),
+  attachDerivedRelationshipToUser: vi.fn(() => Promise.resolve()),
 }));
 
 vi.mock('@/lib/carddav/vcard-import', () => ({
@@ -124,7 +131,7 @@ describe('POST /api/carddav/import — relationship assignment', () => {
     mocks.updatePerson.mockResolvedValue({});
   });
 
-  it('should set relationshipToUserId on imported contacts using global value', async () => {
+  it('should set the relationship on imported contacts using global value', async () => {
     const pending = [makePendingImport('p-1', 'uid-1', 'Alice')];
     mocks.findManyPending.mockResolvedValue(pending);
 
@@ -141,10 +148,8 @@ describe('POST /api/carddav/import — relationship assignment', () => {
     const data = await res.json();
 
     expect(data.imported).toBe(1);
-    expect(mocks.updatePerson).toHaveBeenCalledWith({
-      where: { id: 'person-1' },
-      data: { relationshipToUserId: 'rel-friend' },
-    });
+    expect(mocks.setUserRelationship).toHaveBeenCalledWith('user-1', 'person-1', 'rel-friend');
+    expect(mocks.updatePerson).not.toHaveBeenCalled();
   });
 
   it('should allow per-contact relationship to override global', async () => {
@@ -172,16 +177,10 @@ describe('POST /api/carddav/import — relationship assignment', () => {
     expect(data.imported).toBe(2);
 
     // Alice gets global
-    expect(mocks.updatePerson).toHaveBeenCalledWith({
-      where: { id: 'person-1' },
-      data: { relationshipToUserId: 'rel-friend' },
-    });
+    expect(mocks.setUserRelationship).toHaveBeenCalledWith('user-1', 'person-1', 'rel-friend');
 
     // Bob gets per-contact override
-    expect(mocks.updatePerson).toHaveBeenCalledWith({
-      where: { id: 'person-2' },
-      data: { relationshipToUserId: 'rel-family' },
-    });
+    expect(mocks.setUserRelationship).toHaveBeenCalledWith('user-1', 'person-2', 'rel-family');
   });
 
   it('should not set relationship when __none__ sentinel is used, even with global set', async () => {
@@ -202,8 +201,8 @@ describe('POST /api/carddav/import — relationship assignment', () => {
     const data = await res.json();
 
     expect(data.imported).toBe(1);
-    // __none__ should prevent the update call
-    expect(mocks.updatePerson).not.toHaveBeenCalled();
+    // __none__ should prevent the conversion call
+    expect(mocks.setUserRelationship).not.toHaveBeenCalled();
   });
 
   it('should ignore invalid relationship type ID (wrong user)', async () => {
@@ -224,11 +223,11 @@ describe('POST /api/carddav/import — relationship assignment', () => {
     const data = await res.json();
 
     expect(data.imported).toBe(1);
-    // Invalid ID should not trigger update
-    expect(mocks.updatePerson).not.toHaveBeenCalled();
+    // Invalid ID should not trigger conversion
+    expect(mocks.setUserRelationship).not.toHaveBeenCalled();
   });
 
-  it('should not call person.update when no relationship fields are provided', async () => {
+  it('should not convert a relationship when no relationship fields are provided', async () => {
     const pending = [makePendingImport('p-1', 'uid-1', 'Alice')];
     mocks.findManyPending.mockResolvedValue(pending);
 
@@ -243,7 +242,7 @@ describe('POST /api/carddav/import — relationship assignment', () => {
     const data = await res.json();
 
     expect(data.imported).toBe(1);
-    expect(mocks.updatePerson).not.toHaveBeenCalled();
+    expect(mocks.setUserRelationship).not.toHaveBeenCalled();
   });
 
   it('should work with soft-deleted person restoration', async () => {
@@ -270,9 +269,10 @@ describe('POST /api/carddav/import — relationship assignment', () => {
 
     expect(data.imported).toBe(1);
     expect(mocks.restorePersonFromVCardData).toHaveBeenCalledTimes(1);
-    expect(mocks.updatePerson).toHaveBeenCalledWith({
-      where: { id: 'soft-deleted-person' },
-      data: { relationshipToUserId: 'rel-friend' },
-    });
+    expect(mocks.setUserRelationship).toHaveBeenCalledWith(
+      'user-1',
+      'soft-deleted-person',
+      'rel-friend',
+    );
   });
 });

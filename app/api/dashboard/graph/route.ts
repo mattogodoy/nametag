@@ -1,13 +1,12 @@
 import { prisma } from '@/lib/prisma';
 import { apiResponse, handleApiError, withAuth } from '@/lib/api-utils';
-import type { GraphNode, GraphEdge } from '@/lib/graph-utils';
+import type { GraphNode } from '@/lib/graph-utils';
 import {
   userToGraphNode,
   personToGraphNode,
-  relationshipsWithUserToGraphEdges,
-  relationshipToGraphEdge,
-  inverseRelationshipToGraphEdge,
+  buildGraphEdges,
 } from '@/lib/graph-utils';
+import { getSelfPersonId, userNodeId } from '@/lib/services/self-person';
 
 type DashboardGraphPerson = {
   id: string;
@@ -16,14 +15,6 @@ type DashboardGraphPerson = {
   nickname: string | null;
   displayNameOverride: string | null;
   photo: string | null;
-  relationshipToUser: {
-    label: string;
-    color: string | null;
-    inverse: {
-      label: string;
-      color: string | null;
-    } | null;
-  } | null;
   groups: Array<{
     group: {
       id: string;
@@ -122,24 +113,6 @@ export const GET = withAuth(async (request, session) => {
         nickname: true,
         displayNameOverride: true,
         photo: true,
-        relationshipToUser: {
-          where: {
-            deletedAt: null,
-          },
-          select: {
-            label: true,
-            color: true,
-            inverse: {
-              where: {
-                deletedAt: null,
-              },
-              select: {
-                label: true,
-                color: true,
-              },
-            },
-          },
-        },
         groups: {
           where: {
             group: {
@@ -195,7 +168,6 @@ export const GET = withAuth(async (request, session) => {
 
     // Build graph data
     const nodes: GraphNode[] = [];
-    const edges: GraphEdge[] = [];
     const nodeIds = new Set<string>();
 
     // Fetch user photo and name order preference for the center node
@@ -206,44 +178,31 @@ export const GET = withAuth(async (request, session) => {
     const nameOrder = user?.nameOrder;
     const nameDisplayFormat = user?.nameDisplayFormat;
 
-    // Add user as the center node
-    const userId = `user-${session.user.id}`;
-    nodes.push(userToGraphNode(userId, true, user?.photo));
-    nodeIds.add(userId);
+    // Issue #71: when the user has a linked self person, that person IS
+    // the center node and relationships to the user are ordinary rows
+    // attached to it. With no link, keep the historical synthetic "You"
+    // node as a display-only fallback (no edges attach to it).
+    const selfPersonId = await getSelfPersonId(session.user.id);
+    const userId = userNodeId(session.user.id, selfPersonId);
 
-    // Add all people as nodes
+    if (!selfPersonId) {
+      nodes.push(userToGraphNode(userId, true, user?.photo));
+      nodeIds.add(userId);
+    }
+
+    // Add all people as nodes (the self person, when linked, is the center)
     people.forEach((person) => {
-      nodes.push(personToGraphNode(person, false, nameOrder, nameDisplayFormat));
+      nodes.push(personToGraphNode(person, person.id === selfPersonId, nameOrder, nameDisplayFormat));
       nodeIds.add(person.id);
-
-      // Connect each person to the user with their specific relationship (if they have a direct one)
-      edges.push(...relationshipsWithUserToGraphEdges(person, userId));
     });
 
-    // Add all relationships between people as edges (deduplicated)
-    const dedupedEdges = new Map<string, GraphEdge>();
-
-    people.forEach((person) => {
-      // only add edges when both people are present in the graph
-      person.relationshipsFrom
-        .filter((r) => nodeIds.has(r.relatedPersonId))
-        .map(relationshipToGraphEdge)
-        .filter((e) => e !== undefined)
-        .forEach((e) => {
-          dedupedEdges.set(`${e.source}-${e.target}`, e);
-        });
-
-      // include the inverse relationships too
-      person.relationshipsFrom
-        .filter((r) => nodeIds.has(r.relatedPersonId))
-        .map(inverseRelationshipToGraphEdge)
-        .filter((e) => e !== undefined)
-        .forEach((e) => {
-          dedupedEdges.set(`${e.source}-${e.target}`, e);
-        });
+    // One edge list built from the stored relationship rows,
+    // deduplicated by the builder.
+    const edges = buildGraphEdges({
+      relationships: people.flatMap((person) =>
+        person.relationshipsFrom.filter((r) => nodeIds.has(r.relatedPersonId)),
+      ),
     });
-
-    edges.push(...dedupedEdges.values());
 
     // Enrich edges with source and target labels for tooltip display
     const nodeLabels = new Map<string, string>();

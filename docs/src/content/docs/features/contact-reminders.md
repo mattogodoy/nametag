@@ -19,7 +19,7 @@ A person's detail page shows the last time you were in touch, along with a relat
 
 ## How reminders fire
 
-A daily background job checks every person who has a contact reminder enabled and compares their last contact date against the interval you configured. If enough time has passed, a reminder goes out on every channel you have turned on. The job runs once a day, early in the morning, so you'll typically see a reminder the same day it becomes due rather than the exact minute it does.
+A daily background job checks every person who has a contact reminder enabled and compares their last contact date against the interval you configured. If enough time has passed, a reminder goes out on every channel you have turned on. The job runs once a day, early in the morning, so you'll typically see a reminder the same day it becomes due rather than the exact minute it does. Your own contact card is always skipped: you do not need a reminder to keep in touch with yourself.
 
 ## Notifications
 

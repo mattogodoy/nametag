@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { apiResponse, handleApiError, withAuth } from '@/lib/api-utils';
 import { formatCanonicalName, formatFullName } from '@/lib/nameUtils';
+import { attachDerivedRelationshipToUser } from '@/lib/services/user-relationship';
 
 export const GET = withAuth(async (request, session) => {
   try {
@@ -193,6 +194,10 @@ export const GET = withAuth(async (request, session) => {
 
     // Filter relationships to only include those between exported people
     // Also filter person's groups to only include the exported groups
+    // relationshipToUser is derived from the stored relationship rows
+    // with the self person (issue #71); the column is no longer written.
+    await attachDerivedRelationshipToUser(session.user.id, allPeople);
+
     const people = allPeople.map((person) => ({
       ...person,
       groups: person.groups.filter((g) => exportedGroupIds.has(g.group.id)),

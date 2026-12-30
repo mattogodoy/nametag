@@ -5,6 +5,7 @@ import { apiError } from '@/lib/api-errors';
 import { canCreateResource, canEnableReminder } from '@/lib/billing';
 import { savePhoto } from '@/lib/photo-storage';
 import { createPerson } from '@/lib/services/person';
+import { attachDerivedRelationshipToUser } from '@/lib/services/user-relationship';
 import { applyCustomFieldValues, validateCustomFieldValues, CustomFieldValidationError } from '@/lib/customFields/persistence';
 import { DEFAULT_PEOPLE_PAGE_SIZE, MAX_PEOPLE_PAGE_SIZE } from '@/lib/constants';
 
@@ -119,6 +120,11 @@ export const GET = withAuth(async (request, session) => {
       },
       ...(limit !== undefined && { take: limit, skip: offset }),
     });
+
+    // relationshipToUserId / relationshipToUser are derived from the
+    // stored relationship rows with the self person (issue #71); the
+    // column itself is no longer written.
+    await attachDerivedRelationshipToUser(session.user.id, people);
 
     if (limit === undefined) {
       return apiResponse.ok({ people });

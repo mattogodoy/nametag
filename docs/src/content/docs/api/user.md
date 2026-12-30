@@ -64,6 +64,58 @@ curl -X PUT https://your-instance.example.com/api/user/profile \
 { "user": { "id": "clxuser1", "email": "ada@example.com" }, "emailChanged": false }
 ```
 
+## Your contact card
+
+Your relationships to people ("this person is my cousin") are stored as regular relationships between each person and a contact card that represents you: an ordinary person in your own network, called your **contact card** or **self person**. Because it is a real person, your relationships appear in the network graph, in relationship lists, and in [relationship paths](/api/people/#find-the-relationship-path-between-two-people) with no special cases. These endpoints manage which person is your contact card.
+
+### Get your contact card
+
+```
+GET /api/user/self-person
+```
+
+Returns the ID of your linked contact card (or `null`), the card itself, and the people you can link.
+
+```bash
+curl https://your-instance.example.com/api/user/self-person \
+  -H "Authorization: Bearer <redacted>"
+```
+
+```json
+{
+  "selfPersonId": "clx1",
+  "selfPerson": { "id": "clx1", "name": "Ada", "surname": "Lovelace" },
+  "people": [ { "id": "clx1", "name": "Ada", "surname": "Lovelace" } ]
+}
+```
+
+### Link an existing person as your contact card
+
+```
+PUT /api/user/self-person
+```
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `personId` | string or null | The person to link, or `null` to unlink. Must be one of your people and not deleted. |
+
+Linking a person clears any "relationship to you" they had stored and removes any relationship rows between them and your previous contact card (a person cannot be related to themselves). Returns `400` for a person you do not own.
+
+### Create a contact card
+
+```
+POST /api/user/self-person
+```
+
+Creates a new person with the given name and links it as your contact card, replacing any previous link.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `name` | string | Required. |
+| `surname`, `nickname` | string or null | Optional. |
+
+Returns `201` with the new `selfPersonId` and the created person.
+
 ## Password
 
 ### Change password

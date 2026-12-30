@@ -408,6 +408,17 @@ export const updateProfileSchema = z.object({
   email: emailSchema,
 });
 
+export const setSelfPersonSchema = z.object({
+  // null unlinks the current self person
+  personId: z.string().min(1).nullable(),
+});
+
+export const createSelfPersonSchema = z.object({
+  name: z.string().min(1, 'Name is required').max(100),
+  surname: z.string().max(100).nullable().optional(),
+  nickname: z.string().max(100).nullable().optional(),
+});
+
 export const updatePasswordSchema = z.object({
   currentPassword: z.string().min(1, 'Current password is required'),
   newPassword: passwordSchema,

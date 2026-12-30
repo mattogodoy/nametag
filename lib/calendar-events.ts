@@ -141,6 +141,7 @@ export async function getCalendarEvents(
         userId,
         contactReminderEnabled: true,
         deletedAt: null,
+        linkedAsSelfBy: { none: {} },
       },
       select: {
         ...personSelect,

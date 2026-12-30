@@ -6,6 +6,7 @@ import { parseVCard } from '@/lib/carddav/vcard-parser';
 import { sanitizeName, sanitizeNotes } from '@/lib/sanitize';
 import { createPersonFromVCardData, restorePersonFromVCardData, updatePersonFromVCard } from '@/lib/carddav/vcard-import';
 import { createModuleLogger } from '@/lib/logger';
+import { setUserRelationship } from '@/lib/services/user-relationship';
 import { withAuth } from '@/lib/api-utils';
 import { isSaasMode } from '@/lib/features';
 import { canCreateResource, getUserUsage } from '@/lib/billing';
@@ -381,10 +382,9 @@ export const POST = withAuth(async (request, session) => {
           ? null
           : perContactRelValue || globalRelationshipTypeId || null;
         if (effectiveRelId && validRelTypeIds.has(effectiveRelId)) {
-          await prisma.person.update({
-            where: { id: person.id },
-            data: { relationshipToUserId: effectiveRelId },
-          });
+          // Stored as Relationship rows with the self person (issue
+          // #71); the legacy column is never written.
+          await setUserRelationship(session.user.id, person.id, effectiveRelId);
         }
 
         // Delete pending import

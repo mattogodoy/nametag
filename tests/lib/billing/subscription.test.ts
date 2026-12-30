@@ -134,9 +134,11 @@ describe('billing/subscription', () => {
         customFieldTemplates: 4,
       });
 
-      // Verify deletedAt: null is included in all queries
+      // Verify deletedAt: null is included in all queries, and the
+      // self person is excluded from the people and contact reminder
+      // counts (linkedAsSelfBy: { none: {} }).
       expect(mocks.personCount).toHaveBeenCalledWith({
-        where: { userId: 'user-123', deletedAt: null },
+        where: { userId: 'user-123', deletedAt: null, linkedAsSelfBy: { none: {} } },
       });
       expect(mocks.groupCount).toHaveBeenCalledWith({
         where: { userId: 'user-123', deletedAt: null },
@@ -149,7 +151,12 @@ describe('billing/subscription', () => {
         },
       });
       expect(mocks.personCount).toHaveBeenCalledWith({
-        where: { userId: 'user-123', contactReminderEnabled: true, deletedAt: null },
+        where: {
+          userId: 'user-123',
+          contactReminderEnabled: true,
+          deletedAt: null,
+          linkedAsSelfBy: { none: {} },
+        },
       });
     });
 

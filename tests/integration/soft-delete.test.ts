@@ -80,8 +80,26 @@ vi.mock('../../lib/native-auth/codes', () => ({ deleteExpiredNativeAuthCodes }))
 const purgeTombstones = vi.hoisted(() => vi.fn().mockResolvedValue(5));
 vi.mock('../../lib/sync/tombstones', () => ({ purgeTombstones }));
 
+vi.mock('../../lib/services/user-relationship', () => ({
+  setUserRelationship: vi.fn(() => Promise.resolve()),
+  getDerivedRelationshipToUserId: vi.fn(() => Promise.resolve(null)),
+  attachDerivedRelationshipToUser: vi.fn(() => Promise.resolve()),
+}));
+
+vi.mock('../../lib/services/self-person', () => ({
+  getSelfPersonId: vi.fn(() => Promise.resolve(null)),
+  setSelfPersonId: vi.fn(() => Promise.resolve()),
+  ensureSelfPersonId: vi.fn(() => Promise.resolve(null)),
+  userNodeId: vi.fn((userId: string, selfPersonId: string | null) => selfPersonId ?? `user-${userId}`),
+  personNameSelect: {},
+}));
+
 vi.mock('../../lib/prisma', () => ({
   prisma: {
+    user: {
+      findUnique: vi.fn(() => Promise.resolve(null)),
+      updateMany: vi.fn(() => Promise.resolve({ count: 0 })),
+    },
     person: {
       findUnique: mocks.personFindUnique,
       findMany: mocks.personFindMany,
