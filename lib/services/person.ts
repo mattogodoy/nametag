@@ -668,7 +668,7 @@ const mergeFullInclude = {
   imHandles: true,
   locations: true,
   customFields: true,
-  customFieldValues: true,
+  customFieldValues: { include: { template: { select: { allowMultiple: true } } } },
   importantDates: true,
 } as const;
 
@@ -761,9 +761,10 @@ export async function mergePeople(
   );
   const targetLocations = new Set(target.locations.map((l) => `${l.latitude},${l.longitude}`));
   const targetCustomFields = new Set(target.customFields.map((f) => `${f.key}:${f.value}`));
-  const targetTemplateIds = new Set(
-    target.customFieldValues?.map((v) => v.templateId) ?? []
-  );
+  // Single-value templates: the target's value wins. Multi-select: union of the options.
+  const cfvKey = (v: { templateId: string; value: string; template: { allowMultiple: boolean } }) =>
+    v.template.allowMultiple ? `${v.templateId}:${v.value}` : v.templateId;
+  const targetCfvKeys = new Set(target.customFieldValues?.map(cfvKey) ?? []);
   const targetImportantDates = new Set(
     target.importantDates.map((d) =>
       `${d.title}:${d.date instanceof Date ? d.date.toISOString() : d.date}`
@@ -789,7 +790,7 @@ export async function mergePeople(
     (f) => !targetCustomFields.has(`${f.key}:${f.value}`)
   );
   const customFieldValuesToTransfer = (source.customFieldValues ?? []).filter(
-    (v) => !targetTemplateIds.has(v.templateId)
+    (v) => !targetCfvKeys.has(cfvKey(v))
   );
   const importantDatesToTransfer = source.importantDates.filter((d) => {
     const key = `${d.title}:${d.date instanceof Date ? d.date.toISOString() : d.date}`;

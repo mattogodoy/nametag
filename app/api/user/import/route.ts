@@ -6,6 +6,7 @@ import { canCreateResource, getUserUsage } from '@/lib/billing';
 import { isSaasMode } from '@/lib/features';
 import { formatCanonicalName } from '@/lib/nameUtils';
 import { validateRawValue } from '@/lib/customFields/values';
+import { normalizeDefaultOptions } from '@/lib/customFields/defaults';
 import type { CustomFieldType, ReminderIntervalUnit } from '@prisma/client';
 
 import { z } from 'zod';
@@ -170,7 +171,7 @@ export const POST = withAuth(async (request, session) => {
     const personIdMap = new Map<string, string>();
     const relationshipTypeIdMap = new Map<string, string>();
     // Maps slug → { id, type, options } for the values import phase
-    const slugToTemplate = new Map<string, { id: string; type: CustomFieldType; options: string[] }>();
+    const slugToTemplate = new Map<string, { id: string; type: CustomFieldType; options: string[]; allowMultiple: boolean }>();
 
     // Support both old field name (customRelationshipTypes) and new field name (relationshipTypes)
     const importRelationshipTypes = data.relationshipTypes || data.customRelationshipTypes;
@@ -225,7 +226,7 @@ export const POST = withAuth(async (request, session) => {
       // Look up by (userId, slug) — slug is stable across exports
       const existing = await prisma.customFieldTemplate.findFirst({
         where: { userId: session.user.id, slug: tpl.slug, deletedAt: null },
-        select: { id: true, type: true, options: true },
+        select: { id: true, type: true, options: true, allowMultiple: true },
       });
 
       if (existing) {
@@ -234,9 +235,11 @@ export const POST = withAuth(async (request, session) => {
           id: existing.id,
           type: existing.type,
           options: existing.options as string[],
+          allowMultiple: existing.allowMultiple,
         });
       } else {
         const options = tpl.options ?? [];
+        const allowMultiple = tpl.type === 'SELECT' && (tpl.allowMultiple ?? false);
         const created = await prisma.customFieldTemplate.create({
           data: {
             userId: session.user.id,
@@ -244,11 +247,13 @@ export const POST = withAuth(async (request, session) => {
             slug: tpl.slug,
             type: tpl.type,
             options,
+            allowMultiple,
+            defaultOptions: tpl.type === 'SELECT' ? normalizeDefaultOptions(tpl.defaultOptions ?? [], options, allowMultiple) : [],
             order: tpl.order ?? 0,
           },
           select: { id: true },
         });
-        slugToTemplate.set(tpl.slug, { id: created.id, type: tpl.type, options });
+        slugToTemplate.set(tpl.slug, { id: created.id, type: tpl.type, options, allowMultiple });
       }
     }
 
@@ -531,11 +536,15 @@ export const POST = withAuth(async (request, session) => {
         const validation = validateRawValue(template.type, cfv.value, template.options);
         if (!validation.ok) continue; // invalid value — skip silently
 
-        // Upsert the value honoring the [personId, templateId] unique constraint
-        await prisma.personCustomFieldValue.upsert({
-          where: { personId_templateId: { personId: newPersonId, templateId: template.id } },
-          create: { personId: newPersonId, templateId: template.id, value: cfv.value },
-          update: { value: cfv.value },
+        // Single-value templates keep the last value; multi-select ones collect every option
+        if (!template.allowMultiple) {
+          await prisma.personCustomFieldValue.deleteMany({
+            where: { personId: newPersonId, templateId: template.id },
+          });
+        }
+        await prisma.personCustomFieldValue.createMany({
+          data: { personId: newPersonId, templateId: template.id, value: cfv.value },
+          skipDuplicates: true,
         });
       }
     }

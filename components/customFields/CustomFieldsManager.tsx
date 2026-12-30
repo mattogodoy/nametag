@@ -14,6 +14,8 @@ export interface TemplateWithCount {
   slug: string;
   type: CustomFieldType;
   options: string[];
+  allowMultiple: boolean;
+  defaultOptions: string[];
   order: number;
   createdAt: Date;
   updatedAt: Date;

@@ -938,7 +938,7 @@ describe('mergePeople', () => {
       imHandles: [] as Array<{ id: string; protocol: string; handle: string }>,
       locations: [] as Array<{ id: string; latitude: number; longitude: number }>,
       customFields: [] as Array<{ id: string; key: string; value: string }>,
-      customFieldValues: [] as Array<{ id: string; templateId: string; value: string }>,
+      customFieldValues: [] as Array<{ id: string; templateId: string; value: string; template: { allowMultiple: boolean } }>,
       importantDates: [] as Array<{ id: string; title: string; date: Date }>,
       ...overrides,
     };
@@ -1267,14 +1267,14 @@ describe('mergePeople', () => {
       .mockReset()
       .mockResolvedValueOnce(
         makePersonForMerge(PERSON_ID, {
-          customFieldValues: [{ id: 'cfv-target', templateId: 'tpl-A', value: 'yes' }],
+          customFieldValues: [{ id: 'cfv-target', templateId: 'tpl-A', value: 'yes', template: { allowMultiple: false } }],
         })
       )
       .mockResolvedValueOnce(
         makePersonForMerge(SOURCE_ID, {
           customFieldValues: [
-            { id: 'cfv-source-B', templateId: 'tpl-B', value: '42' },  // new template → transfer
-            { id: 'cfv-source-A', templateId: 'tpl-A', value: 'no' },  // duplicate template → skip (target wins)
+            { id: 'cfv-source-B', templateId: 'tpl-B', value: '42', template: { allowMultiple: false } },  // new template → transfer
+            { id: 'cfv-source-A', templateId: 'tpl-A', value: 'no', template: { allowMultiple: false } },  // duplicate template → skip (target wins)
           ],
         })
       );
@@ -1297,12 +1297,12 @@ describe('mergePeople', () => {
       .mockReset()
       .mockResolvedValueOnce(
         makePersonForMerge(PERSON_ID, {
-          customFieldValues: [{ id: 'cfv-target-X', templateId: 'tpl-X', value: 'keep-me' }],
+          customFieldValues: [{ id: 'cfv-target-X', templateId: 'tpl-X', value: 'keep-me', template: { allowMultiple: false } }],
         })
       )
       .mockResolvedValueOnce(
         makePersonForMerge(SOURCE_ID, {
-          customFieldValues: [{ id: 'cfv-source-X', templateId: 'tpl-X', value: 'drop-me' }],
+          customFieldValues: [{ id: 'cfv-source-X', templateId: 'tpl-X', value: 'drop-me', template: { allowMultiple: false } }],
         })
       );
 
@@ -1313,6 +1313,32 @@ describe('mergePeople', () => {
     // Cleanup must still run
     expect(mocks.mockTxClient.personCustomFieldValue.deleteMany).toHaveBeenCalledWith({
       where: { personId: SOURCE_ID },
+    });
+  });
+
+  it('merges the options of a multi-select template, skipping ones the target already has', async () => {
+    const multi = { allowMultiple: true };
+    mocks.personFindUnique
+      .mockReset()
+      .mockResolvedValueOnce(
+        makePersonForMerge(PERSON_ID, {
+          customFieldValues: [{ id: 'cfv-t-1', templateId: 'tpl-M', value: 'vegan', template: multi }],
+        })
+      )
+      .mockResolvedValueOnce(
+        makePersonForMerge(SOURCE_ID, {
+          customFieldValues: [
+            { id: 'cfv-s-1', templateId: 'tpl-M', value: 'vegan', template: multi },
+            { id: 'cfv-s-2', templateId: 'tpl-M', value: 'nut-free', template: multi },
+          ],
+        })
+      );
+
+    await mergePeople(PERSON_ID, SOURCE_ID, USER_ID);
+
+    expect(mocks.mockTxClient.personCustomFieldValue.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ['cfv-s-2'] } },
+      data: { personId: PERSON_ID },
     });
   });
 

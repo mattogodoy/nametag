@@ -35,6 +35,8 @@ export default function CustomFieldTemplateForm({
   const [options, setOptions] = useState<string[]>(
     template?.options.length ? template.options : ['']
   );
+  const [allowMultiple, setAllowMultiple] = useState(template?.allowMultiple ?? false);
+  const [defaults, setDefaults] = useState<string[]>(template?.defaultOptions ?? []);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -45,6 +47,21 @@ export default function CustomFieldTemplateForm({
     const next = [...options];
     next[idx] = value;
     setOptions(next);
+    // A default follows its option when the option text is edited
+    setDefaults(defaults.map((d) => (d === options[idx] ? value : d)));
+  };
+
+  const handleToggleDefault = (opt: string) => {
+    if (defaults.includes(opt)) {
+      setDefaults(defaults.filter((d) => d !== opt));
+    } else {
+      setDefaults(allowMultiple ? [...defaults, opt] : [opt]);
+    }
+  };
+
+  const handleAllowMultipleChange = (checked: boolean) => {
+    setAllowMultiple(checked);
+    if (!checked) setDefaults(defaults.slice(0, 1));
   };
 
   const handleAddOption = () => {
@@ -52,6 +69,7 @@ export default function CustomFieldTemplateForm({
   };
 
   const handleRemoveOption = (idx: number) => {
+    setDefaults(defaults.filter((d) => d !== options[idx]));
     setOptions(options.filter((_, i) => i !== idx));
   };
 
@@ -60,9 +78,16 @@ export default function CustomFieldTemplateForm({
     setIsSaving(true);
     setError(null);
 
+    const cleanOptions = options.map((o) => o.trim()).filter((o) => o !== '');
     const payload =
       type === 'SELECT'
-        ? { name, type, options: options.filter((o) => o.trim() !== '') }
+        ? {
+            name,
+            type,
+            options: cleanOptions,
+            allowMultiple,
+            defaultOptions: defaults.map((d) => d.trim()).filter((d) => cleanOptions.includes(d)),
+          }
         : { name, type, options: [] };
 
     try {
@@ -80,10 +105,12 @@ export default function CustomFieldTemplateForm({
       if (res.ok) {
         onSaved();
       } else {
-        const data = (await res.json()) as { error?: string };
+        const data = (await res.json()) as { error?: string; code?: string };
         // Map known statuses to translated strings; fall back to the API's
         // raw message for cases we haven't mapped (already English-only).
-        if (res.status === 409) {
+        if (data.code === 'custom_field_has_multiple_values') {
+          setError(tErrors('hasMultipleValues'));
+        } else if (res.status === 409) {
           setError(tErrors('duplicateName'));
         } else {
           setError(data.error ?? tErrors('somethingWentWrong'));
@@ -160,6 +187,17 @@ export default function CustomFieldTemplateForm({
                   placeholder={`${t('optionPlaceholder')} ${idx + 1}`}
                   className="flex-1 rounded-lg border border-border bg-surface text-foreground px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
                 />
+                <button
+                  type="button"
+                  onClick={() => handleToggleDefault(opt)}
+                  disabled={opt.trim() === ''}
+                  aria-pressed={defaults.includes(opt)}
+                  className={`text-sm flex-shrink-0 transition-colors disabled:opacity-50 ${
+                    defaults.includes(opt) ? 'text-primary font-medium' : 'text-muted hover:text-foreground'
+                  }`}
+                >
+                  {defaults.includes(opt) ? t('defaultOption') : t('makeDefault')}
+                </button>
                 {options.length > 1 && (
                   <button
                     type="button"
@@ -179,6 +217,15 @@ export default function CustomFieldTemplateForm({
           >
             + {t('addOption')}
           </button>
+          <label className="mt-3 flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={allowMultiple}
+              onChange={(e) => handleAllowMultipleChange(e.target.checked)}
+              className="rounded text-primary focus:ring-primary"
+            />
+            <span className="text-sm text-foreground">{t('allowMultipleLabel')}</span>
+          </label>
         </div>
       )}
 

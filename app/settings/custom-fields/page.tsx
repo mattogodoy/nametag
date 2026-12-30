@@ -1,6 +1,7 @@
 import { auth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
+import { withPeopleCounts } from '@/lib/customFields/persistence';
 import { isFeatureEnabled } from '@/lib/features';
 import { canCreateResource } from '@/lib/billing/subscription';
 import { getTranslations } from 'next-intl/server';
@@ -15,11 +16,14 @@ export default async function CustomFieldsSettingsPage() {
 
   const userId = session.user.id;
 
-  const templates = await prisma.customFieldTemplate.findMany({
-    where: { userId, deletedAt: null },
-    orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
-    include: { _count: { select: { values: true } } },
-  });
+  const templates = await withPeopleCounts(
+    prisma,
+    await prisma.customFieldTemplate.findMany({
+      where: { userId, deletedAt: null },
+      orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
+      include: { _count: { select: { values: true } } },
+    }),
+  );
 
   const usage = isFeatureEnabled('tierLimits')
     ? await canCreateResource(userId, 'customFieldTemplates')

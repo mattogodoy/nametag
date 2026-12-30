@@ -144,7 +144,7 @@ describe('concurrent cross-contact writes for one user', () => {
     await testPrisma.personCustomFieldValue.create({ data: { personId: b.id, templateId: tpl.id, value: 'old' } });
     const batch = () => prisma.$transaction([
       prisma.personCustomFieldValue.update({
-        where: { personId_templateId: { personId: b.id, templateId: tpl.id } }, data: { value: 'new' },
+        where: { personId_templateId_value: { personId: b.id, templateId: tpl.id, value: 'old' } }, data: { value: 'new' },
       }),
     ]);
     const [holder, victim] = await raceWithUserLockHolder(batch);

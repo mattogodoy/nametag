@@ -255,6 +255,8 @@ describe('Custom Field Templates API', () => {
         slug: 'diet',
         type: 'TEXT',
         options: [],
+        allowMultiple: false,
+        defaultOptions: [] as string[],
         order: 0,
         deletedAt: null,
       };
@@ -312,6 +314,8 @@ describe('Custom Field Templates API', () => {
         slug: 'diet',
         type: 'SELECT',
         options: ['vegan', 'omnivore'],
+        allowMultiple: false,
+        defaultOptions: ['vegan'],
         order: 0,
         deletedAt: null,
       };
@@ -347,6 +351,11 @@ describe('Custom Field Templates API', () => {
       // $transaction must have been called
       expect(mocks.transaction).toHaveBeenCalled();
 
+      // The default follows the renamed option
+      expect(mocks.templateUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ defaultOptions: ['plant-based'] }) })
+      );
+
       // updateMany must have been called for the renamed option
       expect(mocks.personCustomFieldValueUpdateMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -378,6 +387,8 @@ describe('Custom Field Templates API', () => {
         slug: 'diet',
         type: 'SELECT',
         options: ['vegan', 'omnivore'],
+        allowMultiple: false,
+        defaultOptions: [] as string[],
         order: 0,
         deletedAt: null,
       };
@@ -408,6 +419,8 @@ describe('Custom Field Templates API', () => {
         slug: 'diet',
         type: 'SELECT',
         options: ['vegan', 'omnivore'],
+        allowMultiple: false,
+        defaultOptions: [] as string[],
         order: 0,
         deletedAt: null,
       };
@@ -438,6 +451,8 @@ describe('Custom Field Templates API', () => {
         slug: 'diet',
         type: 'SELECT',
         options: ['vegan', 'omnivore'],
+        allowMultiple: false,
+        defaultOptions: [] as string[],
         order: 0,
         deletedAt: null,
       };
@@ -468,6 +483,8 @@ describe('Custom Field Templates API', () => {
         slug: 'diet',
         type: 'SELECT',
         options: ['vegan', 'omnivore'],
+        allowMultiple: false,
+        defaultOptions: [] as string[],
         order: 0,
         deletedAt: null,
       };
@@ -502,6 +519,8 @@ describe('Custom Field Templates API', () => {
         slug: 'diet',
         type: 'TEXT',
         options: [],
+        allowMultiple: false,
+        defaultOptions: [] as string[],
         order: 0,
         deletedAt: null,
       };

@@ -42,7 +42,7 @@ GET /api/sync?cursor=<string>&limit=<int>
 - `changes`: created or updated records, grouped by type. Each record carries a `syncVersion` string.
 - `deleted`: records that were permanently removed. `type` is one of `person`, `group`, `relationship`, `importantDate`, `relationshipType`, `journalEntry` or `customFieldTemplate`.
 
-People include their contact child arrays (phones, emails, addresses and so on), `groupIds`, and `customFieldValues` as plain rows (id, template id, value and timestamps). Custom field templates are synced separately. Journal entries include `personIds`. Decimal fields such as address and location latitude and longitude are sent as numeric strings, for example `"37.386013"`.
+People include their contact child arrays (phones, emails, addresses and so on), `groupIds`, and `customFieldValues` as plain rows (id, template id, value and timestamps). A Select template with `allowMultiple` has one row per selected option, so the same template id can appear more than once for a person. Custom field templates are synced separately. Journal entries include `personIds`. Decimal fields such as address and location latitude and longitude are sent as numeric strings, for example `"37.386013"`.
 
 ## The sync loop
 

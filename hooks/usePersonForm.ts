@@ -233,6 +233,8 @@ function buildInitialState(params: {
   initialRelationshipType?: string;
   availablePeople: AvailablePerson[];
   youLabel: string;
+  // Prefilled custom field values for a new person (template default options)
+  defaultCustomFieldValues?: CustomFieldValueInput[];
 }): PersonFormState {
   const {
     person,
@@ -242,6 +244,7 @@ function buildInitialState(params: {
     initialRelationshipType,
     availablePeople,
     youLabel,
+    defaultCustomFieldValues,
   } = params;
 
   const initialKnownThroughPerson = initialKnownThrough
@@ -334,7 +337,7 @@ function buildInitialState(params: {
       person?.customFieldValues?.map((v) => ({
         templateId: v.templateId,
         value: v.value,
-      })) || [],
+      })) || (mode === 'create' ? defaultCustomFieldValues ?? [] : []),
   };
 }
 
@@ -346,6 +349,8 @@ export function usePersonForm(params: {
   initialRelationshipType?: string;
   availablePeople: AvailablePerson[];
   youLabel: string;
+  // Prefilled custom field values for a new person (template default options)
+  defaultCustomFieldValues?: CustomFieldValueInput[];
 }) {
   const initialState = buildInitialState(params);
   const [state, dispatch] = useReducer(reducer, initialState);
