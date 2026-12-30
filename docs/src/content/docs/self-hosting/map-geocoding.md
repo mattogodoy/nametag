@@ -54,6 +54,19 @@ The public demo at `photon.komoot.io` works for trying this out, but komoot asks
 
 Switching providers (or changing `GEOCODER_URL`) doesn't retry addresses the previous geocoder couldn't find. They stay marked as failed until the address is edited. Addresses that were already placed on the map keep their location.
 
+### Hosted Photon example with ChibiGeo
+
+To use [ChibiGeo](https://chibigeo.com/docs/api-doc/), create a dedicated [API key](https://app.chibigeo.com/keys) and set these variables in Nametag's `.env` file:
+
+```bash
+GEOCODER_PROVIDER=photon
+GEOCODER_URL=https://app.chibigeo.com/v1/photon/ck_your_key_here
+```
+
+Replace `ck_your_key_here` with the full key, including `ck_`. Nametag appends `/api` automatically. Keep the whole URL private, including in logs and support requests. Contact addresses will be sent to ChibiGeo for geocoding.
+
+With the included Docker Compose setup, run `docker compose up -d --force-recreate app`. To check the setup, add a new test contact with a public address and look for the marker on the Map tab.
+
 ## Technical details
 
 - `GEOCODER_PROVIDER` accepts `nominatim` (the default) or `photon`. Any other value stops the app at startup.
