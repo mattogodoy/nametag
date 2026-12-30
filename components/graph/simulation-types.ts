@@ -33,6 +33,8 @@ export interface SimulationEdge {
   target: string | SimulationNode;
   type: string;
   color: string;
+  lineType: 'SOLID' | 'DASHED' | 'DOTTED';
+  inverseType?: string;
   sourceLabel?: string;
   targetLabel?: string;
 }

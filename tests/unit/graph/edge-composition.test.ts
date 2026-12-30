@@ -26,7 +26,7 @@ const neutralColor = '#888';
 describe('buildHubAndSpokeEdges', () => {
   it('returns raw edges unchanged when both endpoints are persons', () => {
     const rawEdges: SimulationEdge[] = [
-      { source: 'user-1', target: 'p-alice', type: 'friend', color: '#f00' },
+      { source: 'user-1', target: 'p-alice', type: 'friend', color: '#f00', lineType: 'SOLID' },
     ];
     const out = buildHubAndSpokeEdges({
       rawEdges,
@@ -38,7 +38,7 @@ describe('buildHubAndSpokeEdges', () => {
 
   it('collapses a person→bubble edge into a single you→bubble edge', () => {
     const rawEdges: SimulationEdge[] = [
-      { source: 'user-1', target: 'p-alice', type: 'friend', color: '#f00' },
+      { source: 'user-1', target: 'p-alice', type: 'friend', color: '#f00', lineType: 'DASHED' },
     ];
     const out = buildHubAndSpokeEdges({
       rawEdges,
@@ -46,14 +46,14 @@ describe('buildHubAndSpokeEdges', () => {
       neutralEdgeColor: neutralColor,
     });
     expect(out).toEqual([
-      { source: 'user-1', target: 'bubble:g-family', type: 'aggregated', color: neutralColor },
+      { source: 'user-1', target: 'bubble:g-family', type: 'aggregated', color: neutralColor, lineType: 'SOLID' },
     ]);
   });
 
   it('emits at most one you→bubble edge per bubble regardless of underlying edge count', () => {
     const rawEdges: SimulationEdge[] = [
-      { source: 'user-1', target: 'p-alice', type: 'friend', color: '#f00' },
-      { source: 'user-1', target: 'p-bob',   type: 'family', color: '#f00' },
+      { source: 'user-1', target: 'p-alice', type: 'friend', color: '#f00', lineType: 'SOLID' },
+      { source: 'user-1', target: 'p-bob',   type: 'family', color: '#f00', lineType: 'SOLID' },
     ];
     const out = buildHubAndSpokeEdges({
       rawEdges,
@@ -66,7 +66,7 @@ describe('buildHubAndSpokeEdges', () => {
 
   it('hides bubble↔bubble edges between two collapsed bubbles', () => {
     const rawEdges: SimulationEdge[] = [
-      { source: 'p-alice', target: 'p-carol', type: 'friend', color: '#f00' },
+      { source: 'p-alice', target: 'p-carol', type: 'friend', color: '#f00', lineType: 'SOLID' },
     ];
     const out = buildHubAndSpokeEdges({
       rawEdges,
@@ -78,7 +78,7 @@ describe('buildHubAndSpokeEdges', () => {
 
   it('handles inverse direction (person→you)', () => {
     const rawEdges: SimulationEdge[] = [
-      { source: 'p-alice', target: 'user-1', type: 'parent', color: '#f00' },
+      { source: 'p-alice', target: 'user-1', type: 'parent', color: '#f00', lineType: 'SOLID' },
     ];
     const out = buildHubAndSpokeEdges({
       rawEdges,
@@ -86,7 +86,7 @@ describe('buildHubAndSpokeEdges', () => {
       neutralEdgeColor: neutralColor,
     });
     expect(out).toEqual([
-      { source: 'bubble:g-family', target: 'user-1', type: 'aggregated', color: neutralColor },
+      { source: 'bubble:g-family', target: 'user-1', type: 'aggregated', color: neutralColor, lineType: 'SOLID' },
     ]);
   });
 
@@ -95,7 +95,7 @@ describe('buildHubAndSpokeEdges', () => {
       kind: 'person', id: 'p-alice', label: 'Alice', groups: ['g-family'], colors: [], isCenter: false,
     };
     const rawEdges: SimulationEdge[] = [
-      { source: 'user-1', target: 'p-alice', type: 'friend', color: '#f00' },
+      { source: 'user-1', target: 'p-alice', type: 'friend', color: '#f00', lineType: 'SOLID' },
     ];
     const out = buildHubAndSpokeEdges({
       rawEdges,
@@ -103,8 +103,8 @@ describe('buildHubAndSpokeEdges', () => {
       neutralEdgeColor: neutralColor,
     });
     expect(out).toEqual([
-      { source: 'user-1', target: 'p-alice', type: 'friend', color: '#f00' },
-      { source: 'bubble:g-family', target: 'p-alice', type: 'membership', color: neutralColor },
+      { source: 'user-1', target: 'p-alice', type: 'friend', color: '#f00', lineType: 'SOLID' },
+      { source: 'bubble:g-family', target: 'p-alice', type: 'membership', color: neutralColor, lineType: 'SOLID' },
     ]);
   });
 
@@ -125,7 +125,7 @@ describe('buildHubAndSpokeEdges', () => {
       color: null, memberCount: 1, memberIds: ['p-sarah'], isExpanded: true,
     };
     const rawEdges: SimulationEdge[] = [
-      { source: 'p-john', target: 'p-sarah', type: 'father', color: '#0f0' },
+      { source: 'p-john', target: 'p-sarah', type: 'father', color: '#0f0', lineType: 'DASHED' },
     ];
     const out = buildHubAndSpokeEdges({
       rawEdges,
@@ -133,9 +133,9 @@ describe('buildHubAndSpokeEdges', () => {
       neutralEdgeColor: neutralColor,
     });
     expect(out).toEqual([
-      { source: 'p-john', target: 'p-sarah', type: 'father', color: '#0f0' },
-      { source: 'bubble:g-work', target: 'p-john', type: 'membership', color: neutralColor },
-      { source: 'bubble:g-family', target: 'p-sarah', type: 'membership', color: neutralColor },
+      { source: 'p-john', target: 'p-sarah', type: 'father', color: '#0f0', lineType: 'DASHED' },
+      { source: 'bubble:g-work', target: 'p-john', type: 'membership', color: neutralColor, lineType: 'SOLID' },
+      { source: 'bubble:g-family', target: 'p-sarah', type: 'membership', color: neutralColor, lineType: 'SOLID' },
     ]);
   });
 
@@ -152,8 +152,8 @@ describe('buildHubAndSpokeEdges', () => {
       neutralEdgeColor: neutralColor,
     });
     expect(out).toEqual([
-      { source: 'bubble:g-family', target: 'p-alice', type: 'membership', color: neutralColor },
-      { source: 'bubble:g-family', target: 'p-bob',   type: 'membership', color: neutralColor },
+      { source: 'bubble:g-family', target: 'p-alice', type: 'membership', color: neutralColor, lineType: 'SOLID' },
+      { source: 'bubble:g-family', target: 'p-bob',   type: 'membership', color: neutralColor, lineType: 'SOLID' },
     ]);
   });
 
@@ -171,7 +171,7 @@ describe('buildHubAndSpokeEdges', () => {
       color: null, memberCount: 1, memberIds: ['p-sarah'], isExpanded: false,
     };
     const rawEdges: SimulationEdge[] = [
-      { source: 'p-john', target: 'p-sarah', type: 'father', color: '#0f0' },
+      { source: 'p-john', target: 'p-sarah', type: 'father', color: '#0f0', lineType: 'SOLID' },
     ];
     const out = buildHubAndSpokeEdges({
       rawEdges,
@@ -179,8 +179,17 @@ describe('buildHubAndSpokeEdges', () => {
       neutralEdgeColor: neutralColor,
     });
     expect(out).toEqual([
-      { source: 'p-john', target: 'bubble:g-family', type: 'aggregated', color: neutralColor },
-      { source: 'bubble:g-work', target: 'p-john', type: 'membership', color: neutralColor },
+      { source: 'p-john', target: 'bubble:g-family', type: 'aggregated', color: neutralColor, lineType: 'SOLID' },
+      { source: 'bubble:g-work', target: 'p-john', type: 'membership', color: neutralColor, lineType: 'SOLID' },
     ]);
+  });
+
+  it('emits exactly one edge per pair regardless of direction', () => {
+    const rawEdges: SimulationEdge[] = [
+      { source: 'user-1', target: 'p-alice', type: 'father', inverseType: 'child', color: '#f00', lineType: 'DASHED' },
+      { source: 'p-alice', target: 'user-1', type: 'child', color: '#f00', lineType: 'DASHED' },
+    ];
+    const out = buildHubAndSpokeEdges({ rawEdges, simNodes: [center, alice], neutralEdgeColor: neutralColor });
+    expect(out).toEqual([rawEdges[0]]);
   });
 });

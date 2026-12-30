@@ -510,6 +510,21 @@ describe('validations', () => {
       expect(result.success).toBe(false);
     });
 
+    it('should default lineType to SOLID', () => {
+      const result = createRelationshipTypeSchema.safeParse({ name: 'parent', label: 'Parent' });
+      expect(result.success && result.data.lineType).toBe('SOLID');
+    });
+
+    it.each(['SOLID', 'DASHED', 'DOTTED'])('should accept lineType %s', (lineType) => {
+      const result = createRelationshipTypeSchema.safeParse({ name: 'parent', label: 'Parent', lineType });
+      expect(result.success && result.data.lineType).toBe(lineType);
+    });
+
+    it('should reject an unknown lineType', () => {
+      const result = createRelationshipTypeSchema.safeParse({ name: 'parent', label: 'Parent', lineType: 'WAVY' });
+      expect(result.success).toBe(false);
+    });
+
     it('should require name', () => {
       const result = createRelationshipTypeSchema.safeParse({
         label: 'Parent',

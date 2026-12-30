@@ -35,7 +35,7 @@ export const POST = withAuth(async (request, session) => {
       return validation.response;
     }
 
-    const { name, label, color, inverseId, inverseLabel, symmetric } = validation.data;
+    const { name, label, color, lineType, inverseId, inverseLabel, symmetric } = validation.data;
 
     const normalizedName = name.toUpperCase().replace(/\s+/g, '_');
 
@@ -61,6 +61,7 @@ export const POST = withAuth(async (request, session) => {
           name: normalizedName,
           label,
           color: color || getRandomColor(),
+          lineType,
         },
       });
 
@@ -114,6 +115,7 @@ export const POST = withAuth(async (request, session) => {
           name: inverseName,
           label: inverseLabel,
           color: color || getRandomColor(),
+          lineType,
           // Leave inverseId null for now, will update after creating the main type
         },
       });
@@ -128,6 +130,7 @@ export const POST = withAuth(async (request, session) => {
         name: normalizedName,
         label,
         color: color || getRandomColor(),
+        lineType,
         inverseId: finalInverseId,
       },
       include: {

@@ -341,7 +341,7 @@ curl -X POST https://your-instance.example.com/api/people/bulk/orphans \
 GET /api/people/{id}/graph
 ```
 
-Returns a D3-compatible graph (`nodes`, `edges`) centered on this person, showing their direct connections.
+Returns a D3-compatible graph (`nodes`, `edges`) centered on this person, showing their direct connections. Edges use the same one-edge-per-pair shape as the [dashboard graph](/api/dashboard/#get-full-network-graph).
 
 ```bash
 curl https://your-instance.example.com/api/people/clx1/graph \
