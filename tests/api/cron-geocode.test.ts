@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   envValues: {
     CRON_SECRET: 'test-cron-secret-1234',
     DISABLE_GEOCODING: false,
+    GEOCODER_URL: 'https://geocoder.test',
+    GEOCODER_PROVIDER: 'nominatim',
   },
 }));
 
@@ -66,13 +68,13 @@ describe('GET /api/cron/geocode', () => {
     expect(response.status).toBe(200);
     expect(body).toMatchObject({ success: true, processed: 3, geocoded: 1, failed: 1, pending: 1, skipped: 0 });
 
-    // Only addresses of opted-in users and non-deleted people
+    // Only addresses of opted-in users and non-deleted people. Which statuses
+    // are due is covered against a real database in tests/db.
     expect(mocks.addressFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: {
-          OR: [{ geocodeStatus: null }, { geocodeStatus: 'pending' }],
+        where: expect.objectContaining({
           person: { deletedAt: null, user: { geocodingEnabled: true } },
-        },
+        }),
         take: 50,
       })
     );

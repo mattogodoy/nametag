@@ -52,7 +52,7 @@ export const POST = withAuth(async (request, session) => {
     await prisma.geocodeCache.deleteMany({ where: { hash } });
     await prisma.personAddress.updateMany({
       where: { id: addressId },
-      data: { geocodeStatus: 'pending', geocodeHash: null },
+      data: { geocodeStatus: 'pending', geocodeHash: null, geocodeAttempts: 0, geocodeRetryAt: null },
     });
 
     const fresh = await prisma.personAddress.findFirst({ where: { id: addressId } });

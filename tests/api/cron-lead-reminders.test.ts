@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   importantDateFindMany: vi.fn(),
@@ -133,6 +133,10 @@ describe('send-reminders lead reminders', () => {
     mocks.importantDateUpdate.mockResolvedValue({});
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   const request = () => new Request('http://localhost/api/cron/send-reminders');
 
   it('sends a lead reminder when the user default puts today in the window', async () => {
@@ -262,18 +266,13 @@ describe('send-reminders lead reminders', () => {
   });
 
   it('queues no lead email for a recurring every-2-years date in an off year', async () => {
-    const today = new Date();
-    const occurrence = new Date(today);
-    occurrence.setDate(occurrence.getDate() + 7);
-
-    // Only one year has passed since the last actual day-of send, but the
-    // interval is 2 years: the day-of path will not fire on this occurrence.
-    const lastSentYear = occurrence.getFullYear() - 1;
-
+    // The seven-day lead crosses New Year. The two-year cycle starts in 2026.
+    vi.setSystemTime(new Date(2026, 11, 26, 12));
     const offYearDate = makeDate({
+      date: new Date(Date.UTC(2026, 0, 2)),
       reminderInterval: 2,
       reminderIntervalUnit: 'YEARS',
-      lastReminderSent: new Date(lastSentYear, occurrence.getMonth(), occurrence.getDate()),
+      lastReminderSent: new Date(2026, 0, 2),
     });
 
     mocks.importantDateFindMany.mockResolvedValue([offYearDate]);
@@ -292,18 +291,13 @@ describe('send-reminders lead reminders', () => {
   });
 
   it('queues a lead email for the same every-2-years date in an on year', async () => {
-    const today = new Date();
-    const occurrence = new Date(today);
-    occurrence.setDate(occurrence.getDate() + 7);
-
-    // Two years have passed since the last actual day-of send: the day-of
-    // path will fire on this occurrence, so the lead email is allowed.
-    const lastSentYear = occurrence.getFullYear() - 2;
-
+    // The seven-day lead crosses New Year. The two-year cycle starts in 2025.
+    vi.setSystemTime(new Date(2026, 11, 26, 12));
     const onYearDate = makeDate({
+      date: new Date(Date.UTC(2025, 0, 2)),
       reminderInterval: 2,
       reminderIntervalUnit: 'YEARS',
-      lastReminderSent: new Date(lastSentYear, occurrence.getMonth(), occurrence.getDate()),
+      lastReminderSent: new Date(2025, 0, 2),
     });
 
     mocks.importantDateFindMany.mockResolvedValue([onYearDate]);
@@ -323,7 +317,6 @@ describe('send-reminders lead reminders', () => {
     // follow on Mar 1. Before the calendar-date sweep the day-of path compared
     // month and day for equality and never fired, which is why this test
     // previously asserted the opposite.
-    vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 1, 22));
 
     const feb29Date = makeDate({
@@ -336,17 +329,13 @@ describe('send-reminders lead reminders', () => {
     mocks.importantDateFindMany.mockResolvedValue([feb29Date]);
     mocks.sendEmailBatch.mockResolvedValue({ results: [{ success: true }] });
 
-    try {
-      const response = await GET(request());
-      const body = await response.json();
+    const response = await GET(request());
+    const body = await response.json();
 
-      expect(body.sent).toBe(1);
-      expect(mocks.importantDateUpdate).toHaveBeenCalledWith(
-        expect.objectContaining({ data: { lastLeadReminderSent: expect.any(Date) } })
-      );
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(body.sent).toBe(1);
+    expect(mocks.importantDateUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { lastLeadReminderSent: expect.any(Date) } })
+    );
   });
 
   it('stamps only the surviving record when the first email in a mixed batch fails', async () => {

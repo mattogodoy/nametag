@@ -288,6 +288,7 @@ describe('env validation', () => {
         REDIS_URL: '',
         NEXT_PUBLIC_APP_URL: '',
         GEOCODER_URL: '',
+        GEOCODER_PROVIDER: '',
         SMTP_HOST: '',
         SMTP_PORT: '',
         SMTP_SECURE: '',
@@ -310,6 +311,7 @@ describe('env validation', () => {
       expect(parsed.SMTP_HOST).toBeUndefined();
       expect(parsed.SMTP_USER).toBeUndefined();
       expect(parsed.GEOCODER_URL).toBe('https://nominatim.openstreetmap.org');
+      expect(parsed.GEOCODER_PROVIDER).toBe('nominatim');
       expect(parsed.OIDC_DISPLAY_NAME).toBe('SSO');
       expect(parsed.PHOTO_SIZE).toBe(256);
       expect(parsed.PHOTO_QUALITY).toBe(80);

@@ -1,10 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  forceSimulation, forceLink, forceManyBody, forceCenter,
-  forceCollide, forceX, forceY, type Simulation,
-} from 'd3-force';
+import type { Simulation } from 'd3-force';
 import { select } from 'd3-selection';
 import { zoom, zoomIdentity, type ZoomTransform, type ZoomBehavior } from 'd3-zoom';
 import { drag } from 'd3-drag';
@@ -16,6 +13,8 @@ import { paintFrame } from './graph/canvas-renderer';
 import { getLODTier } from './graph/lod';
 import { getCachedPhoto, loadPhoto } from './graph/photo-cache';
 import { buildQuadtree, findNodeAtPoint, type NodeQuadtree } from './graph/hit-test';
+import { createGraphSimulation, setSimulationCenter } from './graph/create-simulation';
+import { assignGroupLayout } from './graph/group-layout';
 import { diffSimulationData } from './graph/diff-simulation';
 import { resolveGraphMode } from './graph/mode-resolution';
 import { buildSimulationNodes, type RawGraphPerson } from './graph/bubble-composition';
@@ -116,18 +115,7 @@ export default function UnifiedNetworkGraph({
         const w = rect.width;
         const h = rect.height;
 
-        type CenterForce = ReturnType<typeof forceCenter<SimulationNode>>;
-        type XForce = ReturnType<typeof forceX<SimulationNode>>;
-        type YForce = ReturnType<typeof forceY<SimulationNode>>;
-
-        const center = sim.force('center') as CenterForce | undefined;
-        if (center) center.x(w / 2).y(h / 2);
-
-        const fx = sim.force('centerX') as XForce | undefined;
-        if (fx) fx.x(w / 2);
-
-        const fy = sim.force('centerY') as YForce | undefined;
-        if (fy) fy.y(h / 2);
+        setSimulationCenter(sim, w, h);
 
         sim.alpha(0.3).restart();
       }, 150);
@@ -273,18 +261,6 @@ export default function UnifiedNetworkGraph({
     const rect = canvas.getBoundingClientRect();
     const width = rect.width;
     const height = rect.height;
-    const mobileLinkDistance = isMobile ? 110 : linkDistance;
-    const mobileChargeStrength = isMobile ? -250 : chargeStrength;
-    const personCollisionR = isMobile ? 38 : 52;
-
-    // Visible-radius-aware collision so bubbles don't overlap "you" or each other.
-    const collisionForNode = (d: SimulationNode): number => {
-      if (d.kind === 'bubble') return (isMobile ? 12 : 14) + (isMobile ? 18 : 28);
-      return personCollisionR;
-    };
-
-    const membershipLinkDistance = isMobile ? 22 : 32;
-    const aggregatedLinkDistance = isMobile ? 150 : 220;
 
     // Custom force: each expanded ghost behaves like an "invisible big bubble".
     // Members get strongly pulled toward the ghost (orbiting close to it);
@@ -355,31 +331,7 @@ export default function UnifiedNetworkGraph({
       return force;
     })();
 
-    const sim = forceSimulation<SimulationNode>(nodes)
-      .velocityDecay(0.6)
-      .force('link', forceLink<SimulationNode, SimulationEdge>(edges)
-        .id((d) => d.id)
-        .distance((e) => {
-          if (e.type === 'membership') return membershipLinkDistance;
-          if (e.type === 'aggregated') return aggregatedLinkDistance;
-          return mobileLinkDistance;
-        })
-        .strength((e) => e.type === 'membership' ? 0.4 : 1))
-      .force('charge', forceManyBody().strength(mobileChargeStrength))
-      .force('center', forceCenter(width / 2, height / 2))
-      // Stronger pull for "you" anchors it at canvas-center under normal forces,
-      // while still letting the user drag it around for fun.
-      .force('centerX', forceX<SimulationNode>(width / 2).strength((d) => {
-        if (d.kind === 'person' && d.isCenter) return 0.5;
-        if (d.kind === 'bubble' && d.isExpanded) return 0;
-        return 0.15;
-      }))
-      .force('centerY', forceY<SimulationNode>(height / 2).strength((d) => {
-        if (d.kind === 'person' && d.isCenter) return 0.5;
-        if (d.kind === 'bubble' && d.isExpanded) return 0;
-        return 0.15;
-      }))
-      .force('collision', forceCollide<SimulationNode>().radius(collisionForNode))
+    const sim = createGraphSimulation(nodes, edges, { width, height, isMobile, linkDistance, chargeStrength })
       .force('expandedCluster', expandedClusterField);
 
     sim.on('tick', () => {
@@ -430,6 +382,12 @@ export default function UnifiedNetworkGraph({
       ungroupedLabel,
     });
 
+    const canvas = canvasRef.current;
+    if (canvas && resolvedMode === 'individuals') {
+      const { width, height } = canvas.getBoundingClientRect();
+      assignGroupLayout(incomingNodes, { width, height, isMobile });
+    }
+
     const rawEdges: SimulationEdge[] = raw.edges;
     const composedEdges = resolvedMode === 'bubbles'
       ? buildHubAndSpokeEdges({
@@ -464,7 +422,7 @@ export default function UnifiedNetworkGraph({
     }
   }, [
     groups, localGraphMode, expandedBubbles,
-    includeGroupIds, ungroupedLabel, buildSimulation, tPeople,
+    includeGroupIds, ungroupedLabel, isMobile, buildSimulation, tPeople,
   ]);
 
   // Step 4: Data-fetch effect

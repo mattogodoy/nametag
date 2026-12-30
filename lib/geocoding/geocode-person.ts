@@ -1,11 +1,14 @@
-import type { PersonAddress } from '@prisma/client';
+import type { PersonAddress, Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { env } from '@/lib/env';
 import { createModuleLogger } from '@/lib/logger';
 import { buildAddressHash, hasGeocodableContent } from './hash';
 import { geocodeAddress, GeocodingProviderError, type GeocodeResult } from './provider';
+import { currentGeocoderSource, FAILURE_TTL_MS, nextRetryAt } from './retry-policy';
 
 const log = createModuleLogger('geocoding');
+
+type Coordinate = PersonAddress['latitude'] | number;
 
 export type GeocodeOutcome = 'success' | 'failed' | 'pending' | 'skipped' | 'rate_limited';
 
@@ -16,109 +19,125 @@ export type GeocodeOutcome = 'success' | 'failed' | 'pending' | 'skipped' | 'rat
  */
 export async function geocodeSingleAddress(address: PersonAddress): Promise<GeocodeOutcome> {
   const hash = buildAddressHash(address);
+  const source = currentGeocoderSource();
+  const now = new Date();
 
-  if (!hasGeocodableContent(address)) {
-    if (address.geocodeStatus !== 'failed') {
-      await prisma.personAddress.updateMany({
-        where: { id: address.id },
-        data: { geocodeStatus: 'failed', geocodedAt: new Date(), geocodeHash: hash },
-      });
-    }
+  const update = (data: Prisma.PersonAddressUpdateManyMutationInput) =>
+    prisma.personAddress.updateMany({ where: { id: address.id }, data });
+
+  const failureStillHolds =
+    address.geocodeStatus === 'failed' &&
+    address.geocodeHash === hash &&
+    address.geocodeSource === source &&
+    address.geocodeRetryAt !== null &&
+    address.geocodeRetryAt > now;
+
+  if (failureStillHolds || (address.geocodeStatus === 'success' && address.geocodeHash === hash)) {
     return 'skipped';
   }
 
-  const alreadyResolved = address.geocodeStatus === 'success' || address.geocodeStatus === 'failed';
-  if (alreadyResolved && address.geocodeHash === hash) {
+  const recordFailure = (retryAt: Date) =>
+    update({
+      latitude: null,
+      longitude: null,
+      geocodeStatus: 'failed',
+      geocodedAt: now,
+      geocodeHash: hash,
+      geocodeSource: source,
+      geocodeAttempts: 0,
+      geocodeRetryAt: retryAt,
+    });
+
+  const recordSuccess = (latitude: Coordinate, longitude: Coordinate) =>
+    update({
+      latitude,
+      longitude,
+      geocodeStatus: 'success',
+      geocodedAt: now,
+      geocodeHash: hash,
+      geocodeSource: source,
+      geocodeAttempts: 0,
+      geocodeRetryAt: null,
+    });
+
+  const failureExpiresAt = new Date(now.getTime() + FAILURE_TTL_MS);
+
+  if (!hasGeocodableContent(address)) {
+    await recordFailure(failureExpiresAt);
     return 'skipped';
   }
 
   const cached = await prisma.geocodeCache.findUnique({ where: { hash } });
-  if (cached) {
-    await prisma.personAddress.updateMany({
-      where: { id: address.id },
-      data: {
-        latitude: cached.latitude,
-        longitude: cached.longitude,
-        geocodeStatus: cached.status,
-        geocodedAt: new Date(),
-        geocodeHash: hash,
-      },
-    });
-    return cached.status === 'success' ? 'success' : 'failed';
+  if (cached?.status === 'success') {
+    await recordSuccess(cached.latitude, cached.longitude);
+    return 'success';
+  }
+  if (cached?.source === source && cached.expiresAt && cached.expiresAt > now) {
+    await recordFailure(cached.expiresAt);
+    return 'failed';
   }
 
   try {
-    let result: GeocodeResult | null;
-    try {
-      result = await geocodeAddress(address);
-    } catch (error) {
-      // A 429 means the provider wants LESS traffic: retrying immediately is
-      // the one thing guaranteed to make it worse. Leave the address pending
-      // and tell the caller to back off.
-      if (error instanceof GeocodingProviderError && error.status === 429) {
-        log.warn({ addressId: address.id }, 'Geocoder rate limited, backing off');
-        await prisma.personAddress.updateMany({
-          where: { id: address.id },
-          data: { geocodeStatus: 'pending' },
-        });
-        return 'rate_limited';
-      }
-      if (!(error instanceof GeocodingProviderError)) {
-        throw error;
-      }
-      // One retry for other transient provider failures. The common cause is
-      // a stale kept-alive connection, where the immediate second attempt
-      // gets a fresh socket and succeeds. Each request goes through the rate
-      // limit queue inside the provider; a second failure falls through to
-      // the outer catch and leaves the address pending for the cron.
-      result = await geocodeAddress(address);
-    }
-    const status = result ? 'success' : 'failed';
+    const result = await lookUpWithRetry(address);
 
+    const entry = {
+      latitude: result?.latitude ?? null,
+      longitude: result?.longitude ?? null,
+      status: result ? 'success' : 'failed',
+      source,
+      expiresAt: result ? null : failureExpiresAt,
+    };
     await prisma.geocodeCache.upsert({
       where: { hash },
-      create: {
-        hash,
-        latitude: result?.latitude ?? null,
-        longitude: result?.longitude ?? null,
-        status,
-      },
-      update: {
-        latitude: result?.latitude ?? null,
-        longitude: result?.longitude ?? null,
-        status,
-      },
+      create: { hash, ...entry },
+      update: entry,
     });
 
-    await prisma.personAddress.updateMany({
-      where: { id: address.id },
-      data: {
-        latitude: result?.latitude ?? null,
-        longitude: result?.longitude ?? null,
-        geocodeStatus: status,
-        geocodedAt: new Date(),
-        geocodeHash: hash,
-      },
-    });
-
-    return status;
+    if (!result) {
+      await recordFailure(failureExpiresAt);
+      return 'failed';
+    }
+    await recordSuccess(result.latitude, result.longitude);
+    return 'success';
   } catch (error) {
-    // Transient failure (network, 5xx). Leave it pending so the cron retries.
+    if (error instanceof GeocodingProviderError && error.status === 429) {
+      // Says nothing about this address, so it does not count as an attempt.
+      log.warn({ addressId: address.id }, 'Geocoder rate limited, backing off');
+      if (address.geocodeStatus !== 'pending') {
+        await update({ geocodeStatus: 'pending', geocodeRetryAt: null });
+      }
+      return 'rate_limited';
+    }
+
+    const attempts = address.geocodeAttempts + 1;
+    const retryAt = nextRetryAt(attempts, now);
     log.warn(
       {
         err: error instanceof Error ? error : new Error(String(error)),
         addressId: address.id,
+        attempts,
+        retryAt,
       },
       'Geocoding attempt failed, leaving address pending'
     );
-    await prisma.personAddress.updateMany({
-      where: { id: address.id },
-      data: { geocodeStatus: 'pending' },
-    });
-    if (error instanceof GeocodingProviderError && error.status === 429) {
-      return 'rate_limited';
-    }
+    await update({ geocodeStatus: 'pending', geocodeAttempts: attempts, geocodeRetryAt: retryAt });
     return 'pending';
+  }
+}
+
+/**
+ * Retries once, right away. The common cause of a transient failure is a stale
+ * kept-alive connection, where the second attempt gets a fresh socket and
+ * succeeds. Not after a 429 (the provider wants less traffic) or a timeout.
+ */
+async function lookUpWithRetry(address: PersonAddress): Promise<GeocodeResult | null> {
+  try {
+    return await geocodeAddress(address);
+  } catch (error) {
+    if (!(error instanceof GeocodingProviderError) || error.status === 429 || error.timedOut) {
+      throw error;
+    }
+    return geocodeAddress(address);
   }
 }
 
