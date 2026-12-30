@@ -16,7 +16,7 @@ The network graph turns your list of people into a picture: a living map of who 
 
 Nametag offers two ways to render the graph:
 
-- **Individuals**: every person is their own node, connected by edges that represent relationships. This is the default.
+- **Individuals**: every person is their own node, connected by edges that represent relationships. People in the same group are placed together, each group in its own area around the center. Someone who belongs to several groups is placed with the first one, and people without a group stay closest to the center. This is the default.
 - **Bubbles**: people are clustered into bubbles by group membership, so you see clusters instead of a dense tangle of nodes. People who don't belong to any group are collected into their own "Ungrouped" bubble. Click a bubble to expand it into its individual members, and click it again to collapse it back.
 
 You can switch modes from **Settings > Appearance**, or directly from the controls above the graph.
