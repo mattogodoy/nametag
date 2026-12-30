@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [0.70.1](https://github.com/mattogodoy/nametag/compare/v0.70.0...v0.70.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **graph:** stop large graphs shaking and keep groups together ([#538](https://github.com/mattogodoy/nametag/issues/538)) ([7a41627](https://github.com/mattogodoy/nametag/commit/7a41627815cc26711134f2481576fd14ce69c3f9)), closes [#465](https://github.com/mattogodoy/nametag/issues/465) [#261](https://github.com/mattogodoy/nametag/issues/261)
+* **map:** retry addresses the geocoder could not find ([#540](https://github.com/mattogodoy/nametag/issues/540)) ([1015408](https://github.com/mattogodoy/nametag/commit/10154089b7140ee8af10c53466863aecd0992f50)), closes [#443](https://github.com/mattogodoy/nametag/issues/443) [#532](https://github.com/mattogodoy/nametag/issues/532) [#444](https://github.com/mattogodoy/nametag/issues/444)
+
 ## [0.70.0](https://github.com/mattogodoy/nametag/compare/v0.69.0...v0.70.0) (2026-12-21)
 
 
