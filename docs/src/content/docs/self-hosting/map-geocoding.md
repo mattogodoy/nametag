@@ -11,7 +11,13 @@ The [Map tab](/features/map/) shows your contacts plotted by address. To do that
 
 When you add or edit a contact's address, Nametag geocodes it right away in the background. If that immediate attempt fails (a transient network error, a rate-limited geocoder, and so on), the address is left in a pending state and picked up by a background job.
 
-That background job runs on a schedule via `GET /api/cron/geocode`, the same cron mechanism used for reminders and CardDAV sync. See [Cron Jobs](/self-hosting/cron-jobs/) for how it's wired up in `docker-compose.yml`. Each run processes up to 50 pending or previously-failed addresses, at a rate of 1 request per second against your configured geocoder, so a full backlog clears gradually rather than hammering the geocoding service.
+That background job runs on a schedule via `GET /api/cron/geocode`, the same cron mechanism used for reminders and CardDAV sync. See [Cron Jobs](/self-hosting/cron-jobs/) for how it's wired up in `docker-compose.yml`. Each run processes up to 50 addresses that are due, at a rate of 1 request per second against your configured geocoder, so a full backlog clears gradually rather than hammering the geocoding service.
+
+### When an address is tried again
+
+- **Temporary problems** (the geocoder is down, too slow, or sends back something unexpected): the address stays pending. Nametag tries again after 5 minutes, then waits longer each time, up to once a day. It never gives up.
+- **Address not found**: Nametag tries again after 30 days, or as soon as you change `GEOCODER_URL` or `GEOCODER_PROVIDER`. To try right away, use the retry button next to the address on the contact's page.
+- **Address found**: the location is kept, and only looked up again if the address changes.
 
 ## The default geocoder
 
@@ -52,7 +58,7 @@ GEOCODER_PROVIDER=photon
 
 The public demo at `photon.komoot.io` works for trying this out, but komoot asks that it only be used for occasional searches, so run your own instance or use a hosted service for real use.
 
-Switching providers (or changing `GEOCODER_URL`) doesn't retry addresses the previous geocoder couldn't find. They stay marked as failed until the address is edited. Addresses that were already placed on the map keep their location.
+After you switch providers or change `GEOCODER_URL`, the background job retries the addresses the previous geocoder couldn't find, 50 per run. Addresses that were already placed on the map keep their location.
 
 ### Hosted Photon example with ChibiGeo
 
@@ -73,6 +79,8 @@ With the included Docker Compose setup, run `docker compose up -d --force-recrea
 - With Nominatim, Nametag calls `/search` with `format=jsonv2&limit=1`. It tries a structured query first (street, city, state, postal code and country as separate fields), then free text with and without the second address line.
 - With Photon, Nametag calls `/api` with `limit=1` and free text only, with and without the second address line. It skips Photon's structured endpoint because that endpoint needs the house number in a separate field and the country as an ISO code, which Nametag addresses don't guarantee.
 - Every request, with either provider, goes through the same queue at about one request per second.
+- A request that takes longer than 10 seconds is cancelled and counts as a temporary problem.
+- Nametag stores a hash of the provider and URL with each result, never the URL itself, since it can contain an API key. Changing the key in the URL also counts as a new geocoder.
 
 If your contacts are in one country, [GridPin](https://gridpin.dev/geocoding-server) is a lighter option: an open-source geocoder that runs from a single country file and answers in the Nominatim format Nametag reads. It only knows addresses in that country, so check the [list of countries](https://gridpin.dev/countries) first. With a container named `gridpin` on the same Docker network:
 
@@ -100,4 +108,7 @@ Even without the instance-wide flag, individual users can turn off geocoding for
 | --- | --- |
 | Batch size | 50 addresses per cron run |
 | Rate limit | 1 request per second to the geocoder |
+| Request timeout | 10 seconds |
+| Retry after a temporary problem | 5 minutes, 20 minutes, 80 minutes, and so on, up to 24 hours |
+| Retry when an address isn't found | 30 days, or when the geocoder changes |
 | Default provider | OSM Nominatim (`https://nominatim.openstreetmap.org`) |

@@ -126,7 +126,7 @@ describe('POST /api/map/geocode-retry', () => {
     });
     expect(mocks.addressUpdateMany).toHaveBeenCalledWith({
       where: { id: 'addr-1' },
-      data: { geocodeStatus: 'pending', geocodeHash: null },
+      data: { geocodeStatus: 'pending', geocodeHash: null, geocodeAttempts: 0, geocodeRetryAt: null },
     });
     expect(mocks.geocodeSingleAddress).toHaveBeenCalledTimes(1);
   });

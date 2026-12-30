@@ -51,7 +51,7 @@ curl https://your-instance.example.com/api/map/markers \
 | `markers[].id` | `addr_<addressId>` for a geocoded street address, or `loc_<locationId>` for a manually entered GEO location. |
 | `markers[].source` | `address` or `location`. |
 | `pendingCount` | Number of addresses still waiting to be geocoded. |
-| `failedCount` | Number of addresses that failed geocoding (invalid or unresolvable). |
+| `failedCount` | Number of addresses the geocoder couldn't find. They are tried again after 30 days or when the geocoder changes. |
 | `geocodingEnabled` | Whether automatic geocoding is enabled instance-wide and for this user. See [Settings](/features/settings/) and [Map Geocoding](/self-hosting/map-geocoding/) for configuration. |
 
 If `geocodingEnabled` is `false`, `markers` will only include manually entered GEO locations, since street addresses are never sent to a geocoding provider.

@@ -8,17 +8,23 @@ export interface GeocodeResult {
   longitude: number;
 }
 
-/** Transient provider failure (network, 5xx, rate limit). Safe to retry later. */
+/** Transient provider failure (network, HTTP error, unusable response). Safe to retry later. */
 export class GeocodingProviderError extends Error {
   /** HTTP status when the provider responded (e.g. 429); undefined for network errors */
   readonly status?: number;
+  /** The provider did not answer in time, so more requests now would only wait again */
+  readonly timedOut: boolean;
 
-  constructor(message: string, status?: number) {
+  constructor(message: string, status?: number, timedOut = false) {
     super(message);
     this.name = 'GeocodingProviderError';
     this.status = status;
+    this.timedOut = timedOut;
   }
 }
+
+// Requests run one at a time, so one that never ends would block all the others.
+const REQUEST_TIMEOUT_MS = 10_000;
 
 const nominatimResponseSchema = z.array(z.object({ lat: z.string(), lon: z.string() }));
 
@@ -32,20 +38,28 @@ const photonResponseSchema = z.object({
 // Identify ourselves to the provider, required by the OSM Nominatim usage policy.
 const USER_AGENT = 'Nametag (+https://github.com/mattogodoy/nametag)';
 
-function toResult(latitude: number, longitude: number): GeocodeResult | null {
-  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+// A body in the wrong shape (an error message, another provider's format) says
+// nothing about the address, so it must not count as "not found".
+function unexpectedResponse(): GeocodingProviderError {
+  return new GeocodingProviderError('Geocoder returned an unexpected response');
+}
+
+function toResult(latitude: number, longitude: number): GeocodeResult {
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) throw unexpectedResponse();
   return { latitude, longitude };
 }
 
 function parseNominatim(body: unknown): GeocodeResult | null {
   const parsed = nominatimResponseSchema.safeParse(body);
-  if (!parsed.success || parsed.data.length === 0) return null;
+  if (!parsed.success) throw unexpectedResponse();
+  if (parsed.data.length === 0) return null;
   return toResult(Number.parseFloat(parsed.data[0].lat), Number.parseFloat(parsed.data[0].lon));
 }
 
 function parsePhoton(body: unknown): GeocodeResult | null {
   const parsed = photonResponseSchema.safeParse(body);
-  if (!parsed.success || parsed.data.features.length === 0) return null;
+  if (!parsed.success) throw unexpectedResponse();
+  if (parsed.data.features.length === 0) return null;
   const [longitude, latitude] = parsed.data.features[0].geometry.coordinates;
   return toResult(latitude, longitude);
 }
@@ -69,22 +83,26 @@ async function search(params: URLSearchParams): Promise<GeocodeResult | null> {
   const url = buildSearchUrl(params);
 
   return enqueueGeocodeRequest(async () => {
-    let response: Response;
+    const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+    let body: unknown;
     try {
-      response = await fetch(url, {
+      const response = await fetch(url, {
         headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
+        signal,
       });
+      if (!response.ok) {
+        throw new GeocodingProviderError(`Geocoder responded with status ${response.status}`, response.status);
+      }
+      body = await response.json();
     } catch (error) {
+      if (error instanceof GeocodingProviderError) throw error;
       throw new GeocodingProviderError(
-        error instanceof Error ? error.message : 'Network error contacting geocoder'
+        error instanceof Error ? error.message : 'Network error contacting geocoder',
+        undefined,
+        signal.aborted
       );
     }
 
-    if (!response.ok) {
-      throw new GeocodingProviderError(`Geocoder responded with status ${response.status}`, response.status);
-    }
-
-    const body: unknown = await response.json();
     return env.GEOCODER_PROVIDER === 'photon' ? parsePhoton(body) : parseNominatim(body);
   });
 }
@@ -100,7 +118,7 @@ export async function geocodeAddress(address: AddressFields): Promise<GeocodeRes
   let firstTransientError: GeocodingProviderError | null = null;
 
   // Runs one lookup in the cascade. A 429 aborts the whole cascade (the
-  // provider wants LESS traffic); other transient errors are remembered and
+  // provider wants LESS traffic), and so does a timeout; other transient errors are remembered and
   // the cascade continues, so one flaky attempt cannot mask a fallback that
   // would have succeeded.
   const attempt = async (params: URLSearchParams): Promise<GeocodeResult | null> => {
@@ -108,7 +126,7 @@ export async function geocodeAddress(address: AddressFields): Promise<GeocodeRes
       return await search(params);
     } catch (error) {
       if (!(error instanceof GeocodingProviderError)) throw error;
-      if (error.status === 429) throw error;
+      if (error.status === 429 || error.timedOut) throw error;
       firstTransientError ??= error;
       return null;
     }

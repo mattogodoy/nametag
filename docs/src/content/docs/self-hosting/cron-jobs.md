@@ -69,7 +69,7 @@ If you don't use CardDAV at all, this job simply finds zero active connections a
 
 Endpoint: `GET /api/cron/geocode`
 
-Picks up to 50 addresses that are pending geocoding or previously failed, and geocodes them one at a time against your configured `GEOCODER_URL` at roughly 1 request per second (so a full batch takes under a minute). This is what backfills addresses that couldn't be geocoded immediately when they were added, and retries transient failures without giving up permanently. See [Map & Geocoding](/self-hosting/map-geocoding/) for the geocoder configuration itself.
+Picks up to 50 addresses that are waiting to be geocoded or due for another try, and geocodes them one at a time against your configured `GEOCODER_URL` at roughly 1 request per second. This is what backfills addresses that couldn't be geocoded immediately when they were added, and retries the ones that failed. See [Map & Geocoding](/self-hosting/map-geocoding/) for when failed addresses are retried and how to configure the geocoder.
 
 If `DISABLE_GEOCODING=true` is set, this job returns immediately without touching the database.
 

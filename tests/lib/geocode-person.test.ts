@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
 const envValues = vi.hoisted(() => ({
   DISABLE_GEOCODING: false,
   GEOCODER_URL: 'https://geocoder.test',
+  GEOCODER_PROVIDER: 'nominatim',
 }));
 
 vi.mock('../../lib/prisma', () => ({
@@ -29,9 +30,11 @@ vi.mock('../../lib/geocoding/provider', () => ({
   geocodeAddress: mocks.geocodeAddress,
   GeocodingProviderError: class GeocodingProviderError extends Error {
     readonly status?: number;
-    constructor(message: string, status?: number) {
+    readonly timedOut: boolean;
+    constructor(message: string, status?: number, timedOut = false) {
       super(message);
       this.status = status;
+      this.timedOut = timedOut;
     }
   },
 }));
@@ -46,6 +49,7 @@ import { geocodeSingleAddress, geocodePersonAddresses } from '../../lib/geocodin
 // implementation and these tests use the same class.
 import { GeocodingProviderError } from '../../lib/geocoding/provider';
 import { buildAddressHash } from '../../lib/geocoding/hash';
+import { currentGeocoderSource } from '../../lib/geocoding/retry-policy';
 import type { PersonAddress } from '@prisma/client';
 
 function makeAddress(overrides: Partial<PersonAddress> = {}): PersonAddress {
@@ -64,6 +68,9 @@ function makeAddress(overrides: Partial<PersonAddress> = {}): PersonAddress {
     geocodedAt: null,
     geocodeStatus: null,
     geocodeHash: null,
+    geocodeSource: null,
+    geocodeAttempts: 0,
+    geocodeRetryAt: null,
     createdAt: new Date('2026-01-01'),
     ...overrides,
   } as PersonAddress;
@@ -152,7 +159,7 @@ describe('geocodeSingleAddress', () => {
     expect(outcome).toBe('pending');
     expect(mocks.cacheUpsert).not.toHaveBeenCalled();
     expect(mocks.addressUpdateMany).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { geocodeStatus: 'pending' } })
+      expect.objectContaining({ data: expect.objectContaining({ geocodeStatus: 'pending' }) })
     );
   });
 
@@ -204,8 +211,16 @@ describe('geocodeSingleAddress', () => {
     expect(mocks.geocodeAddress).toHaveBeenCalledTimes(1);
     expect(mocks.cacheUpsert).not.toHaveBeenCalled();
     expect(mocks.addressUpdateMany).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { geocodeStatus: 'pending' } })
+      expect.objectContaining({ data: expect.objectContaining({ geocodeStatus: 'pending' }) })
     );
+  });
+
+  it('does not retry right away after a timeout', async () => {
+    mocks.cacheFindUnique.mockResolvedValue(null);
+    mocks.geocodeAddress.mockRejectedValue(new GeocodingProviderError('timed out', undefined, true));
+
+    expect(await geocodeSingleAddress(makeAddress())).toBe('pending');
+    expect(mocks.geocodeAddress).toHaveBeenCalledTimes(1);
   });
 
   it('returns rate_limited when the retry hits a 429', async () => {
@@ -218,6 +233,124 @@ describe('geocodeSingleAddress', () => {
 
     expect(outcome).toBe('rate_limited');
     expect(mocks.geocodeAddress).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('retrying failures', () => {
+  const NOW = new Date('2026-06-15T12:00:00Z');
+  const MINUTE = 60_000;
+  const DAY = 24 * 60 * MINUTE;
+  const at = (ms: number) => new Date(NOW.getTime() + ms);
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.useFakeTimers({ now: NOW });
+    mocks.addressUpdateMany.mockResolvedValue({ count: 1 });
+    mocks.cacheUpsert.mockResolvedValue({});
+    mocks.geocodeAddress.mockResolvedValue({ latitude: 1, longitude: 2 });
+    mocks.cacheFindUnique.mockResolvedValue(null);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    envValues.GEOCODER_URL = 'https://geocoder.test';
+  });
+
+  const cachedFailure = (overrides = {}) => ({
+    hash: buildAddressHash(makeAddress()),
+    latitude: null,
+    longitude: null,
+    status: 'failed',
+    source: currentGeocoderSource(),
+    expiresAt: at(DAY),
+    ...overrides,
+  });
+
+  it('reuses a recent failure from the same geocoder, until that failure expires', async () => {
+    mocks.cacheFindUnique.mockResolvedValue(cachedFailure());
+
+    expect(await geocodeSingleAddress(makeAddress())).toBe('failed');
+    expect(mocks.geocodeAddress).not.toHaveBeenCalled();
+    expect(mocks.addressUpdateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ geocodeRetryAt: at(DAY) }) })
+    );
+  });
+
+  it.each([
+    ['expired', { expiresAt: at(-1) }],
+    ['came from another geocoder', { source: 'another' }],
+    ['was saved before this was tracked', { source: null, expiresAt: null }],
+  ])('asks again when the cached failure %s', async (_name, overrides) => {
+    mocks.cacheFindUnique.mockResolvedValue(cachedFailure(overrides));
+
+    expect(await geocodeSingleAddress(makeAddress({ geocodeStatus: 'failed' }))).toBe('success');
+    expect(mocks.geocodeAddress).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks again after GEOCODER_URL changes, on the address and in the cache', async () => {
+    const address = makeAddress({
+      geocodeStatus: 'failed',
+      geocodeHash: buildAddressHash(makeAddress()),
+      geocodeSource: currentGeocoderSource(),
+      geocodeRetryAt: at(DAY),
+    });
+    mocks.cacheFindUnique.mockResolvedValue(cachedFailure());
+    expect(await geocodeSingleAddress(address)).toBe('skipped');
+
+    envValues.GEOCODER_URL = 'https://other.test';
+    expect(await geocodeSingleAddress(address)).toBe('success');
+  });
+
+  it('keeps using a cached location found by another geocoder', async () => {
+    mocks.cacheFindUnique.mockResolvedValue(
+      cachedFailure({ status: 'success', latitude: 5, longitude: 6, source: 'another', expiresAt: null })
+    );
+
+    expect(await geocodeSingleAddress(makeAddress())).toBe('success');
+    expect(mocks.geocodeAddress).not.toHaveBeenCalled();
+  });
+
+  it('trusts a new failure for 30 days', async () => {
+    mocks.geocodeAddress.mockResolvedValue(null);
+
+    await geocodeSingleAddress(makeAddress());
+
+    expect(mocks.cacheUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({ create: expect.objectContaining({ expiresAt: at(30 * DAY) }) })
+    );
+    expect(mocks.addressUpdateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ geocodeRetryAt: at(30 * DAY) }) })
+    );
+  });
+
+  it.each([
+    [0, 5 * MINUTE],
+    [1, 20 * MINUTE],
+    [3, 320 * MINUTE],
+    [5, DAY],
+    [5000, DAY],
+  ])('after %i earlier temporary failures, waits %i ms', async (attempts, wait) => {
+    mocks.geocodeAddress.mockRejectedValue(new GeocodingProviderError('down', 503));
+
+    await geocodeSingleAddress(makeAddress({ geocodeStatus: 'pending', geocodeAttempts: attempts }));
+
+    expect(mocks.addressUpdateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: { geocodeStatus: 'pending', geocodeAttempts: attempts + 1, geocodeRetryAt: at(wait) },
+      })
+    );
+  });
+
+  it('does not write to an address that was already pending when rate limited', async () => {
+    mocks.geocodeAddress.mockRejectedValue(new GeocodingProviderError('slow down', 429));
+
+    expect(await geocodeSingleAddress(makeAddress({ geocodeStatus: 'pending' }))).toBe('rate_limited');
+    expect(mocks.addressUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it('does not keep the API key from GEOCODER_URL readable', () => {
+    envValues.GEOCODER_URL = 'https://geocoder.test/ck_secret';
+    expect(currentGeocoderSource()).toMatch(/^[a-f0-9]{64}$/);
   });
 });
 
