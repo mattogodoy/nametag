@@ -1389,6 +1389,24 @@
           "other": "その他"
         }
       },
+      "imHandles": {
+        "label": "インスタントメッセージ",
+        "add": "追加",
+        "save": "保存",
+        "cancel": "キャンセル",
+        "edit": "編集",
+        "remove": "削除",
+        "handlePlaceholder": "ユーザー名または電話番号",
+        "typePlaceholder": "種類",
+        "noImHandles": "IMアカウントはまだ追加されていません",
+        "types": {
+          "skype": "Skype",
+          "whatsapp": "WhatsApp",
+          "telegram": "Telegram",
+          "signal": "Signal",
+          "other": "その他"
+        }
+      },
       "locations": {
         "label": "所在地",
         "add": "追加",

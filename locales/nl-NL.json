@@ -1389,6 +1389,24 @@
           "other": "Anders"
         }
       },
+      "imHandles": {
+        "label": "Direct berichten",
+        "add": "Toevoegen",
+        "save": "Opslaan",
+        "cancel": "Annuleren",
+        "edit": "Bewerken",
+        "remove": "Verwijderen",
+        "handlePlaceholder": "Gebruikersnaam of telefoonnummer",
+        "typePlaceholder": "Type",
+        "noImHandles": "Nog geen IM-accounts toegevoegd",
+        "types": {
+          "skype": "Skype",
+          "whatsapp": "WhatsApp",
+          "telegram": "Telegram",
+          "signal": "Signal",
+          "other": "Anders"
+        }
+      },
       "locations": {
         "label": "Locaties",
         "add": "Toevoegen",

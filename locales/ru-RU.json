@@ -1389,6 +1389,24 @@
           "other": "Другой"
         }
       },
+      "imHandles": {
+        "label": "Мессенджеры",
+        "add": "Добавить",
+        "save": "Сохранить",
+        "cancel": "Отмена",
+        "edit": "Редактировать",
+        "remove": "Удалить",
+        "handlePlaceholder": "Имя пользователя или номер телефона",
+        "typePlaceholder": "Тип",
+        "noImHandles": "Контакты мессенджеров пока не добавлены",
+        "types": {
+          "skype": "Skype",
+          "whatsapp": "WhatsApp",
+          "telegram": "Telegram",
+          "signal": "Signal",
+          "other": "Другой"
+        }
+      },
       "locations": {
         "label": "Местоположения",
         "add": "Добавить",

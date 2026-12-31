@@ -64,6 +64,8 @@ export default function FieldManager<T extends BaseFieldItem>({
 }: FieldManagerProps<T>) {
   const t = useTranslations(`people.form.${fieldConfig.namespace}`);
 
+  const typeKey = fieldConfig.typeKey ?? 'type';
+
   const [isAdding, setIsAdding] = useState(false);
   const [newItem, setNewItem] = useState<T>({ ...fieldConfig.defaultItem } as T);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
@@ -333,8 +335,8 @@ export default function FieldManager<T extends BaseFieldItem>({
       >
         {typeOptions && (
           <TypeComboBox
-            value={getFieldValue(item, 'type')}
-            onChange={(val) => onItemChange({ ...item, type: val } as T)}
+            value={getFieldValue(item, typeKey)}
+            onChange={(val) => onItemChange({ ...item, [typeKey]: val } as T)}
             options={typeOptions}
             placeholder={t('typePlaceholder')}
             className={`${INPUT_BASE} flex-shrink-0 w-32`}
@@ -437,8 +439,8 @@ export default function FieldManager<T extends BaseFieldItem>({
         {typeOptions && (
           <div className="flex gap-2">
             <TypeComboBox
-              value={getFieldValue(item, 'type')}
-              onChange={(val) => onItemChange({ ...item, type: val } as T)}
+              value={getFieldValue(item, typeKey)}
+              onChange={(val) => onItemChange({ ...item, [typeKey]: val } as T)}
               options={typeOptions}
               placeholder={t('typePlaceholder')}
               className={`${INPUT_BASE} w-32`}
@@ -481,8 +483,8 @@ export default function FieldManager<T extends BaseFieldItem>({
         <>
           {typeOptions && (
             <TypeComboBox
-              value={getFieldValue(item, 'type')}
-              onChange={(val) => onItemChange({ ...item, type: val } as T)}
+              value={getFieldValue(item, typeKey)}
+              onChange={(val) => onItemChange({ ...item, [typeKey]: val } as T)}
               options={typeOptions}
               placeholder={t('typePlaceholder')}
               className={`${INPUT_BASE} flex-shrink-0 w-32`}
@@ -540,8 +542,8 @@ export default function FieldManager<T extends BaseFieldItem>({
         {typeOptions && (
           <div className="flex gap-2">
             <TypeComboBox
-              value={getFieldValue(item, 'type')}
-              onChange={(val) => onItemChange({ ...item, type: val } as T)}
+              value={getFieldValue(item, typeKey)}
+              onChange={(val) => onItemChange({ ...item, [typeKey]: val } as T)}
               options={typeOptions}
               placeholder={t('typePlaceholder')}
               className={`${INPUT_BASE} w-32`}
@@ -574,8 +576,8 @@ export default function FieldManager<T extends BaseFieldItem>({
 
   const renderViewItem = (item: T, index: number): React.ReactNode => {
     const typeDisplay = typeOptions
-      ? (typeOptions.find((o) => o.value === getFieldValue(item, 'type'))?.label ??
-          getFieldValue(item, 'type'))
+      ? (typeOptions.find((o) => o.value === getFieldValue(item, typeKey))?.label ??
+          getFieldValue(item, typeKey))
       : null;
 
     const badgeEl = typeDisplay ? (
