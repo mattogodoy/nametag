@@ -1389,6 +1389,24 @@
           "other": "Inny"
         }
       },
+      "imHandles": {
+        "label": "Komunikatory",
+        "add": "Dodaj",
+        "save": "Zapisz",
+        "cancel": "Anuluj",
+        "edit": "Edytuj",
+        "remove": "Usuń",
+        "handlePlaceholder": "Nazwa użytkownika lub numer telefonu",
+        "typePlaceholder": "Typ",
+        "noImHandles": "Nie dodano jeszcze kont w komunikatorach",
+        "types": {
+          "skype": "Skype",
+          "whatsapp": "WhatsApp",
+          "telegram": "Telegram",
+          "signal": "Signal",
+          "other": "Inny"
+        }
+      },
       "locations": {
         "label": "Lokalizacje",
         "add": "Dodaj",

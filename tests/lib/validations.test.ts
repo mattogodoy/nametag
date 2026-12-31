@@ -183,6 +183,15 @@ describe('validations', () => {
   });
 
   describe('createPersonSchema', () => {
+    it('accepts any single-line IM protocol', () => {
+      const parse = (protocol: string) =>
+        createPersonSchema.safeParse({ name: 'Ada', imHandles: [{ protocol, handle: 'ada' }] });
+
+      expect(parse('telegram').error).toBeUndefined();
+      expect(parse('xmpp').error).toBeUndefined();
+      expect(parse('x\r\nNOTE').error?.issues[0].path).toEqual(['imHandles', 0, 'protocol']);
+    });
+
     it('should accept valid person data', () => {
       const result = createPersonSchema.safeParse({
         name: 'John',

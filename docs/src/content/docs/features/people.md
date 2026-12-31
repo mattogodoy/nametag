@@ -37,7 +37,7 @@ Phones, emails, addresses, URLs, and IM handles all support multiple entries per
 - **Emails**: Personal, Work, Other
 - **Addresses**: Home, Work, Other. Each address is structured into street lines, city, state or region, postal code, and country, so it can be geocoded and shown on the Map
 - **Websites**: Personal, Work, Other
-- **IM handles**: tagged by protocol (Skype, WhatsApp, Telegram, Signal, and others)
+- **IM handles**: tagged by protocol (Skype, WhatsApp, Telegram, Signal, and others). You can pick one from the list or type another
 
 Add as many of each as you need. There's no limit on how many phone numbers or emails a single person can have.
 
@@ -111,6 +111,7 @@ The detail page for a person brings every section together in one place: name an
 | Postal code | up to 20 characters |
 | URL | 1-500 characters |
 | IM handle | 1-200 characters |
+| IM protocol | 1-50 characters, single line |
 | Pagination | 50 contacts per page |
 
 **Type options:**
@@ -119,4 +120,4 @@ The detail page for a person brings every section together in one place: name an
 - **Email types**: Personal, Work, Other
 - **Address types**: Home, Work, Other
 - **URL types**: Personal, Work, Other
-- **IM protocols**: Skype, WhatsApp, Telegram, Signal, Other
+- **IM protocols**: Skype, WhatsApp, Telegram, Signal, Other, or any other name

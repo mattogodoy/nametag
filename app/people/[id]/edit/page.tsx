@@ -43,6 +43,7 @@ export default async function EditPersonPage({
         emails: true,
         addresses: true,
         urls: true,
+        imHandles: true,
         cardDavMapping: {
           select: { id: true },
         },

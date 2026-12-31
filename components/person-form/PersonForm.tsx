@@ -12,6 +12,7 @@ import {
   emailFieldConfig,
   addressFieldConfig,
   urlFieldConfig,
+  imHandleFieldConfig,
 } from '../../lib/field-configs';
 import PhotoSection from './PhotoSection';
 import PersonalInfoSection from './PersonalInfoSection';
@@ -102,6 +103,11 @@ export interface PersonFormProps {
       type: string;
       url: string;
     }>;
+    imHandles?: Array<{
+      id?: string;
+      protocol: string;
+      handle: string;
+    }>;
     // Only populated in edit mode; undefined on create
     customFieldValues?: Array<{
       templateId: string;
@@ -176,6 +182,7 @@ export default function PersonForm({
   const {
     state,
     isDirty,
+    imHandlesChanged,
     setIsLoading,
     setError,
     setPhotoPreview,
@@ -191,6 +198,7 @@ export default function PersonForm({
     setEmails,
     setAddresses,
     setUrls,
+    setImHandles,
     setCustomFieldValues,
   } = usePersonForm({
     person,
@@ -219,6 +227,7 @@ export default function PersonForm({
     emails,
     addresses,
     urls,
+    imHandles,
     customFieldValues,
   } = state;
 
@@ -388,6 +397,9 @@ export default function PersonForm({
         emails,
         addresses,
         urls,
+        // Omitted when untouched, so the server leaves the stored handles alone.
+        // Imported ones can be outside the limits the API accepts.
+        ...(imHandlesChanged ? { imHandles } : {}),
         customFieldValues,
         ...(mode === 'create' && knownThroughId !== 'user'
           ? { connectedThroughId: knownThroughId }
@@ -567,6 +579,13 @@ export default function PersonForm({
             fieldConfig={emailFieldConfig}
             label={t('emails.label')}
             emptyText={t('emails.noEmails')}
+          />
+          <FieldManager
+            items={imHandles}
+            onChange={setImHandles}
+            fieldConfig={imHandleFieldConfig}
+            label={t('imHandles.label')}
+            emptyText={t('imHandles.noImHandles')}
           />
         </div>
       </Section>

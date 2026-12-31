@@ -1389,6 +1389,24 @@
           "other": "其他"
         }
       },
+      "imHandles": {
+        "label": "即时通讯",
+        "add": "添加",
+        "save": "保存",
+        "cancel": "取消",
+        "edit": "编辑",
+        "remove": "移除",
+        "handlePlaceholder": "用户名或电话号码",
+        "typePlaceholder": "类型",
+        "noImHandles": "还没有添加即时通讯账号",
+        "types": {
+          "skype": "Skype",
+          "whatsapp": "WhatsApp",
+          "telegram": "Telegram",
+          "signal": "Signal",
+          "other": "其他"
+        }
+      },
       "locations": {
         "label": "位置",
         "add": "添加",

@@ -1389,6 +1389,24 @@
           "other": "Other"
         }
       },
+      "imHandles": {
+        "label": "Instant Messaging",
+        "add": "Add",
+        "save": "Save",
+        "cancel": "Cancel",
+        "edit": "Edit",
+        "remove": "Remove",
+        "handlePlaceholder": "Username or phone number",
+        "typePlaceholder": "Type",
+        "noImHandles": "No IM handles added yet",
+        "types": {
+          "skype": "Skype",
+          "whatsapp": "WhatsApp",
+          "telegram": "Telegram",
+          "signal": "Signal",
+          "other": "Other"
+        }
+      },
       "locations": {
         "label": "Locations",
         "add": "Add",

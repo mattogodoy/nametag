@@ -91,7 +91,7 @@ Adds a new person. Can include group memberships, important dates, multi-value c
 | `contactReminderEnabled`, `contactReminderInterval`, `contactReminderIntervalUnit` | | Contact reminder configuration. |
 | `cardDavSyncEnabled` | boolean | |
 | `displayNameOverride` | string or null | Per-person display name override, used in Nametag and CardDAV sync. |
-| `phoneNumbers`, `emails`, `addresses`, `urls`, `imHandles`, `locations`, `customFields` | array | Multi-value vCard-style fields, each `{ type, ...fields }`. |
+| `phoneNumbers`, `emails`, `addresses`, `urls`, `imHandles`, `locations`, `customFields` | array | Multi-value vCard-style fields, each `{ type, ...fields }`. `imHandles` entries are `{ protocol, handle }`, where `protocol` is free text such as `telegram` or `xmpp`. |
 | `customFieldValues` | array | `{ templateId, value }` pairs for typed custom field templates. |
 
 ```bash

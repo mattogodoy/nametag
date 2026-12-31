@@ -1389,6 +1389,24 @@
           "other": "Annet"
         }
       },
+      "imHandles": {
+        "label": "Direktemeldinger",
+        "add": "Legg til",
+        "save": "Lagre",
+        "cancel": "Avbryt",
+        "edit": "Rediger",
+        "remove": "Fjern",
+        "handlePlaceholder": "Brukernavn eller telefonnummer",
+        "typePlaceholder": "Type",
+        "noImHandles": "Ingen IM-kontoer lagt til ennå",
+        "types": {
+          "skype": "Skype",
+          "whatsapp": "WhatsApp",
+          "telegram": "Telegram",
+          "signal": "Signal",
+          "other": "Annet"
+        }
+      },
       "locations": {
         "label": "Steder",
         "add": "Legg til",

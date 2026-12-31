@@ -116,7 +116,13 @@ const urlSchema = z.object({
 
 const imHandleSchema = z.object({
   id: z.string().optional(),
-  protocol: z.enum(['skype', 'whatsapp', 'telegram', 'signal', 'other']),
+  // Free text: vCard import and CardDAV sync store protocols such as xmpp or slack
+  protocol: z
+    .string()
+    .min(1, 'Protocol is required')
+    .max(50)
+    // Written unescaped into exported vCards, where a line break would start a new property
+    .regex(/^[^\r\n]*$/, 'Protocol must be a single line'),
   handle: z.string().min(1, 'Handle is required').max(200),
 });
 

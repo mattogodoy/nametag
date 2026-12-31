@@ -68,6 +68,8 @@ export interface FieldConfig<T extends BaseFieldItem> {
   fields: FieldDefinition[];
   /** Type options for the TypeComboBox; omit for configs without a type selector */
   typeOptions?: TypeOption[];
+  /** Item key the type selector reads and writes; defaults to `type` */
+  typeKey?: string;
   /**
    * Derives the human-readable summary shown in view mode for a single item.
    * Should NOT include the type badge.
@@ -274,6 +276,51 @@ export const urlFieldConfig: FieldConfig<PersonUrl> = {
   ],
   formatSummary: (item) => item.url,
   validate: (item) => item.url.trim() !== '',
+};
+
+// ─── IM handle ───────────────────────────────────────────────────────────────
+
+export interface PersonImHandle extends BaseFieldItem {
+  protocol: string;
+  handle: string;
+}
+
+const IM_PROTOCOL_OPTIONS: TypeOption[] = [
+  { value: 'skype', labelKey: 'types.skype' },
+  { value: 'whatsapp', labelKey: 'types.whatsapp' },
+  { value: 'telegram', labelKey: 'types.telegram' },
+  { value: 'signal', labelKey: 'types.signal' },
+  { value: 'other', labelKey: 'types.other' },
+];
+
+export const imHandleFieldConfig: FieldConfig<PersonImHandle> = {
+  namespace: 'imHandles',
+  accentColor: 'emerald',
+  badgeClasses: 'bg-emerald-100 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200',
+  defaultItem: { protocol: 'whatsapp', handle: '' },
+  fields: [
+    {
+      key: 'handle',
+      inputType: 'text',
+      placeholderKey: 'handlePlaceholder',
+      fullWidth: false,
+    },
+  ],
+  typeKey: 'protocol',
+  typeOptions: IM_PROTOCOL_OPTIONS,
+  formatSummary: (item) => item.handle,
+  // The protocol becomes a vCard parameter on export, where these characters
+  // are delimiters.
+  validate: (item) =>
+    item.handle.trim() !== '' &&
+    item.protocol.trim() !== '' &&
+    !/[:;,"]/.test(item.protocol),
+  // Typing "Telegram" should store the same value as picking it from the list
+  transform: (item) => {
+    const protocol = item.protocol.trim();
+    const known = IM_PROTOCOL_OPTIONS.find((o) => o.value === protocol.toLowerCase());
+    return { ...item, protocol: known?.value ?? protocol };
+  },
 };
 
 // ─── Location ────────────────────────────────────────────────────────────────

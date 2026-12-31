@@ -1389,6 +1389,24 @@
           "other": "Otro"
         }
       },
+      "imHandles": {
+        "label": "Mensajería instantánea",
+        "add": "Agregar",
+        "save": "Guardar",
+        "cancel": "Cancelar",
+        "edit": "Editar",
+        "remove": "Eliminar",
+        "handlePlaceholder": "Nombre de usuario o número de teléfono",
+        "typePlaceholder": "Tipo",
+        "noImHandles": "No se han agregado cuentas de mensajería",
+        "types": {
+          "skype": "Skype",
+          "whatsapp": "WhatsApp",
+          "telegram": "Telegram",
+          "signal": "Signal",
+          "other": "Otro"
+        }
+      },
       "locations": {
         "label": "Ubicaciones",
         "add": "Agregar",

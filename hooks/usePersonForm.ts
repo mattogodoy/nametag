@@ -46,6 +46,12 @@ export interface UrlItem {
   url: string;
 }
 
+export interface ImHandleItem {
+  id?: string;
+  protocol: string;
+  handle: string;
+}
+
 export interface FormData {
   name: string;
   surname: string;
@@ -84,6 +90,7 @@ export interface PersonFormState {
   emails: EmailItem[];
   addresses: AddressItem[];
   urls: UrlItem[];
+  imHandles: ImHandleItem[];
   customFieldValues: CustomFieldValueInput[];
 }
 
@@ -105,6 +112,7 @@ type PersonFormAction =
   | { type: 'SET_EMAILS'; payload: EmailItem[] }
   | { type: 'SET_ADDRESSES'; payload: AddressItem[] }
   | { type: 'SET_URLS'; payload: UrlItem[] }
+  | { type: 'SET_IM_HANDLES'; payload: ImHandleItem[] }
   | { type: 'SET_CUSTOM_FIELD_VALUES'; payload: CustomFieldValueInput[] }
   | { type: 'RESET'; payload: PersonFormState };
 
@@ -144,6 +152,8 @@ function reducer(state: PersonFormState, action: PersonFormAction): PersonFormSt
       return { ...state, addresses: action.payload };
     case 'SET_URLS':
       return { ...state, urls: action.payload };
+    case 'SET_IM_HANDLES':
+      return { ...state, imHandles: action.payload };
     case 'SET_CUSTOM_FIELD_VALUES':
       return { ...state, customFieldValues: action.payload };
     case 'RESET':
@@ -199,6 +209,7 @@ interface PersonProp {
     country?: string | null;
   }>;
   urls?: Array<{ id?: string; type: string; url: string }>;
+  imHandles?: Array<{ id?: string; protocol: string; handle: string }>;
   customFieldValues?: Array<{ templateId: string; value: string }>;
 }
 
@@ -221,6 +232,7 @@ function getDataFingerprint(state: PersonFormState): string {
     emails: state.emails,
     addresses: state.addresses,
     urls: state.urls,
+    imHandles: state.imHandles,
     customFieldValues: state.customFieldValues,
   });
 }
@@ -330,6 +342,12 @@ function buildInitialState(params: {
         type: u.type,
         url: u.url,
       })) || [],
+    imHandles:
+      person?.imHandles?.map((im) => ({
+        id: im.id,
+        protocol: im.protocol,
+        handle: im.handle,
+      })) || [],
     customFieldValues:
       person?.customFieldValues?.map((v) => ({
         templateId: v.templateId,
@@ -350,6 +368,7 @@ export function usePersonForm(params: {
   const initialState = buildInitialState(params);
   const [state, dispatch] = useReducer(reducer, initialState);
   const [initialFingerprint] = useState(() => getDataFingerprint(initialState));
+  const [initialImHandles] = useState(initialState.imHandles);
 
   const isDirty = useMemo(
     () =>
@@ -435,6 +454,10 @@ export function usePersonForm(params: {
     (val: UrlItem[]) => dispatch({ type: 'SET_URLS', payload: val }),
     []
   );
+  const setImHandles = useCallback(
+    (val: ImHandleItem[]) => dispatch({ type: 'SET_IM_HANDLES', payload: val }),
+    []
+  );
   const setCustomFieldValues = useCallback(
     (val: CustomFieldValueInput[]) =>
       dispatch({ type: 'SET_CUSTOM_FIELD_VALUES', payload: val }),
@@ -449,6 +472,7 @@ export function usePersonForm(params: {
   return {
     state,
     isDirty,
+    imHandlesChanged: state.imHandles !== initialImHandles,
     setIsLoading,
     setError,
     setPhotoPreview,
@@ -466,6 +490,7 @@ export function usePersonForm(params: {
     setEmails,
     setAddresses,
     setUrls,
+    setImHandles,
     setCustomFieldValues,
     reset,
   };
